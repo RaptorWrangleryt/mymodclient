@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "mymodclient",
+  "version": "1.0.0",
+  "name": "My Mod Client",
+  "description": "Starter modular client for Minecraft 26.2.",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["com.example.client.MyModClient"]
+  },
+  "depends": {
+    "fabricloader": ">=0.19.0",
+    "minecraft": "~26.2",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}
