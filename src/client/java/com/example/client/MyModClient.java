@@ -32,7 +32,9 @@ public class MyModClient implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             modules.tick();
             while (openMenuKey.consumeClick()) {
-                // TODO: open your click GUI screen here
+                if (client.player != null) {
+                    client.gui.setScreen(new ClickGuiScreen());
+                }
             }
         });
 
