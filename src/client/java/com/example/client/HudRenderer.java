@@ -16,7 +16,6 @@ public final class HudRenderer {
                 Identifier.fromNamespaceAndPath(MyModClient.MOD_ID, "hud"),
                 (graphics, deltaTracker) -> {
                     Minecraft mc = Minecraft.getInstance();
-                    if (mc.options.hideGui) return;
 
                     for (Module m : MyModClient.modules().getModules()) {
                         if (m.isEnabled() && m instanceof HudModule hud) {

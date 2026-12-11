@@ -26,7 +26,7 @@ public class MyModClient implements ClientModInitializer {
         openMenuKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
                 "key." + MOD_ID + ".open_menu",
                 InputConstants.Type.KEYSYM,
-                InputConstants.KEY_RIGHT_SHIFT,
+                InputConstants.KEY_RSHIFT,
                 category));
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
