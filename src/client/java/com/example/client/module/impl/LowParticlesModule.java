@@ -1,7 +1,8 @@
+
 package com.example.client.module.impl;
 
 import com.example.client.module.PerformanceModule;
-import net.minecraft.client.ParticleStatus;
+import net.minecraft.server.level.ParticleStatus;
 
 public class LowParticlesModule extends PerformanceModule {
     private ParticleStatus previous;
@@ -18,6 +19,8 @@ public class LowParticlesModule extends PerformanceModule {
 
     @Override
     protected void restore() {
-        if (previous != null) MC.options.particles().set(previous);
+        if (previous != null) {
+            MC.options.particles().set(previous);
+        }
     }
 }

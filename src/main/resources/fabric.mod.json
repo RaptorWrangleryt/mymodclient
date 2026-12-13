@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "mymodclient",
   "version": "1.0.0",
-  "name": "My Mod Client",
+  "name": "RaptorClient",
   "description": "Starter modular client for Minecraft 26.2.",
   "environment": "client",
   "entrypoints": {
