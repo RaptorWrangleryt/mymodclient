@@ -1,17 +1,32 @@
 
 import { useState } from "preact/hooks";
+import { invoke } from "@tauri-apps/api/core";
 import "./App.css";
 
 function App() {
   const [version, setVersion] = useState("26.2");
   const [ram, setRam] = useState("4");
-  const [signedIn, setSignedIn] = useState(false);
+  const [signedIn] = useState(false);
   const [page, setPage] = useState("home");
-  const [launching, setLaunching] = useState(false);
+  const [javaStatus, setJavaStatus] = useState("Not checked");
+  const [checkingJava, setCheckingJava] = useState(false);
 
-  function play() {
-    setLaunching(true);
-    setTimeout(() => setLaunching(false), 1800);
+  async function checkJava() {
+    setCheckingJava(true);
+    setJavaStatus("Checking Java...");
+
+    try {
+      const result = await invoke<string>("detect_java");
+      setJavaStatus(result);
+    } catch (error) {
+      setJavaStatus(String(error));
+    } finally {
+      setCheckingJava(false);
+    }
+  }
+
+  async function play() {
+    await checkJava();
   }
 
   return (
@@ -26,22 +41,13 @@ function App() {
         </div>
 
         <nav class="navigation">
-          <button
-            class={page === "home" ? "nav-item active" : "nav-item"}
-            onClick={() => setPage("home")}
-          >
+          <button class={page === "home" ? "nav-item active" : "nav-item"} onClick={() => setPage("home")}>
             <span>⌂</span> Home
           </button>
-          <button
-            class={page === "mods" ? "nav-item active" : "nav-item"}
-            onClick={() => setPage("mods")}
-          >
+          <button class={page === "mods" ? "nav-item active" : "nav-item"} onClick={() => setPage("mods")}>
             <span>◈</span> Mods
           </button>
-          <button
-            class={page === "settings" ? "nav-item active" : "nav-item"}
-            onClick={() => setPage("settings")}
-          >
+          <button class={page === "settings" ? "nav-item active" : "nav-item"} onClick={() => setPage("settings")}>
             <span>⚙</span> Settings
           </button>
         </nav>
@@ -60,13 +66,10 @@ function App() {
             <h2>{page === "home" ? "Welcome back." : page === "mods" ? "Your modifications." : "Launcher settings."}</h2>
           </div>
 
-          <button
-            class={signedIn ? "account signed-in" : "account"}
-            onClick={() => setSignedIn(!signedIn)}
-          >
+          <div class="account">
             <span class="account-icon">♙</span>
-            <span>{signedIn ? "Demo Account" : "Sign in"}</span>
-          </button>
+            <span>{signedIn ? "Account" : "Sign in (coming soon)"}</span>
+          </div>
         </header>
 
         {page === "home" && (
@@ -76,19 +79,15 @@ function App() {
               <div class="hero-content">
                 <span class="pill"><span class="status-dot" /> FABRIC CLIENT</span>
                 <h1>UNLEASH<br /><span>YOUR GAME.</span></h1>
-                <p>
-                  Welcome to RaptorClient. Your Minecraft experience,
-                  upgraded.
-                </p>
+                <p>Welcome to RaptorClient. Your Minecraft experience, upgraded.</p>
 
-                <button class="play-button" onClick={play}>
-                  <span>{launching ? "PREPARING..." : "▶"}</span>
-                  {launching ? "GETTING READY" : "PLAY NOW"}
+                <button class="play-button" onClick={play} disabled={checkingJava}>
+                  <span>▶</span>
+                  {checkingJava ? "CHECKING JAVA..." : "CHECK JAVA"}
                 </button>
+
                 <small class="play-note">
-                  {launching
-                    ? "This is a visual preview. Game launching isn't connected yet."
-                    : "YOUR NEXT ADVENTURE STARTS HERE"}
+                  {javaStatus}
                 </small>
               </div>
               <div class="hero-mark">R</div>
@@ -107,10 +106,7 @@ function App() {
                   <span class="card-label">GAME VERSION</span>
                 </div>
                 <h3>Minecraft</h3>
-                <select
-                  value={version}
-                  onChange={(e) => setVersion(e.currentTarget.value)}
-                >
+                <select value={version} onChange={(e) => setVersion(e.currentTarget.value)}>
                   <option value="26.2">Minecraft 26.2</option>
                   <option value="1.21.11">Minecraft 1.21.11</option>
                   <option value="1.21.10">Minecraft 1.21.10</option>
@@ -125,10 +121,7 @@ function App() {
                   <span class="card-label">MEMORY ALLOCATION</span>
                 </div>
                 <h3>{ram} GB RAM</h3>
-                <select
-                  value={ram}
-                  onChange={(e) => setRam(e.currentTarget.value)}
-                >
+                <select value={ram} onChange={(e) => setRam(e.currentTarget.value)}>
                   <option value="2">2 GB</option>
                   <option value="4">4 GB</option>
                   <option value="6">6 GB</option>
