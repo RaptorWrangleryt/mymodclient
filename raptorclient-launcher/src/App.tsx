@@ -3,6 +3,22 @@ import { useState } from "preact/hooks";
 import { invoke } from "@tauri-apps/api/core";
 import "./App.css";
 
+interface ModResult {
+  project_id: string;
+  slug: string;
+  title: string;
+  description: string;
+  author: string;
+  downloads: number;
+  icon_url?: string;
+  project_type: string;
+}
+
+interface ModSearchResponse {
+  hits: ModResult[];
+  total_hits: number;
+}
+
 function App() {
   const [version, setVersion] = useState("26.2");
   const [ram, setRam] = useState("4");
@@ -10,6 +26,12 @@ function App() {
   const [page, setPage] = useState("home");
   const [javaStatus, setJavaStatus] = useState("Not checked");
   const [checkingJava, setCheckingJava] = useState(false);
+
+  const [modQuery, setModQuery] = useState("");
+  const [mods, setMods] = useState<ModResult[]>([]);
+  const [searchingMods, setSearchingMods] = useState(false);
+  const [modError, setModError] = useState("");
+  const [hasSearched, setHasSearched] = useState(false);
 
   async function checkJava() {
     setCheckingJava(true);
@@ -27,6 +49,26 @@ function App() {
 
   async function play() {
     await checkJava();
+  }
+
+  async function searchMods() {
+    setSearchingMods(true);
+    setModError("");
+    setHasSearched(true);
+    setMods([]);
+
+    try {
+      const result = await invoke<ModSearchResponse>("search_mods", {
+        query: modQuery.trim(),
+        gameVersion: version,
+      });
+
+      setMods(result.hits || []);
+    } catch (error) {
+      setModError(String(error));
+    } finally {
+      setSearchingMods(false);
+    }
   }
 
   return (
@@ -63,7 +105,13 @@ function App() {
         <header class="topbar">
           <div>
             <span class="eyebrow">RAPTORCLIENT / {page.toUpperCase()}</span>
-            <h2>{page === "home" ? "Welcome back." : page === "mods" ? "Your modifications." : "Launcher settings."}</h2>
+            <h2>
+              {page === "home"
+                ? "Welcome back."
+                : page === "mods"
+                  ? "Your modifications."
+                  : "Launcher settings."}
+            </h2>
           </div>
 
           <div class="account">
@@ -86,9 +134,7 @@ function App() {
                   {checkingJava ? "CHECKING JAVA..." : "CHECK JAVA"}
                 </button>
 
-                <small class="play-note">
-                  {javaStatus}
-                </small>
+                <small class="play-note">{javaStatus}</small>
               </div>
               <div class="hero-mark">R</div>
               <div class="hero-version">RC / 001</div>
@@ -106,7 +152,10 @@ function App() {
                   <span class="card-label">GAME VERSION</span>
                 </div>
                 <h3>Minecraft</h3>
-                <select value={version} onChange={(e) => setVersion(e.currentTarget.value)}>
+                <select
+                  value={version}
+                  onChange={(e) => setVersion(e.currentTarget.value)}
+                >
                   <option value="26.2">Minecraft 26.2</option>
                   <option value="1.21.11">Minecraft 1.21.11</option>
                   <option value="1.21.10">Minecraft 1.21.10</option>
@@ -121,7 +170,10 @@ function App() {
                   <span class="card-label">MEMORY ALLOCATION</span>
                 </div>
                 <h3>{ram} GB RAM</h3>
-                <select value={ram} onChange={(e) => setRam(e.currentTarget.value)}>
+                <select
+                  value={ram}
+                  onChange={(e) => setRam(e.currentTarget.value)}
+                >
                   <option value="2">2 GB</option>
                   <option value="4">4 GB</option>
                   <option value="6">6 GB</option>
@@ -135,12 +187,98 @@ function App() {
         )}
 
         {page === "mods" && (
-          <section class="placeholder-panel">
-            <div class="placeholder-icon">◈</div>
-            <h2>MOD MANAGEMENT</h2>
-            <p>Your Fabric mods will be managed here.</p>
-            <span>COMING SOON</span>
-          </section>
+          <>
+            <div class="section-heading">
+              <span>MODRINTH MOD BROWSER</span>
+              <span class="line" />
+            </div>
+
+            <section class="mods-browser">
+              <div class="mods-search">
+                <input
+                  type="text"
+                  placeholder="Search Fabric mods..."
+                  value={modQuery}
+                  onInput={(e) => setModQuery(e.currentTarget.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && !searchingMods) {
+                      searchMods();
+                    }
+                  }}
+                />
+
+                <button
+                  class="mods-search-button"
+                  onClick={searchMods}
+                  disabled={searchingMods}
+                >
+                  {searchingMods ? "SEARCHING..." : "SEARCH MODS"}
+                </button>
+              </div>
+
+              <div class="mods-filter-info">
+                <span>◇ FABRIC</span>
+                <span>◇ MINECRAFT {version}</span>
+                <span>◇ MODRINTH</span>
+              </div>
+
+              {searchingMods && (
+                <div class="mods-message">
+                  Searching Modrinth...
+                </div>
+              )}
+
+              {modError && (
+                <div class="mods-message mods-error">
+                  {modError}
+                </div>
+              )}
+
+              {!searchingMods && !modError && hasSearched && mods.length === 0 && (
+                <div class="mods-message">
+                  No mods found. Try another search.
+                </div>
+              )}
+
+              {!hasSearched && (
+                <div class="mods-message">
+                  Search thousands of Fabric mods from Modrinth.
+                </div>
+              )}
+
+              <div class="mods-list">
+                {mods.map((mod) => (
+                  <article class="mod-card" key={mod.project_id}>
+                    {mod.icon_url ? (
+                      <img class="mod-icon" src={mod.icon_url} alt="" />
+                    ) : (
+                      <div class="mod-icon mod-icon-placeholder">◈</div>
+                    )}
+
+                    <div class="mod-details">
+                      <h3>{mod.title}</h3>
+                      <p>{mod.description}</p>
+                      <small>
+                        By {mod.author} · {mod.downloads.toLocaleString()} downloads
+                      </small>
+                    </div>
+
+                    <button
+                      class="mod-view-button"
+                      onClick={() =>
+                        window.open(
+                          `https://modrinth.com/mod/${mod.slug}`,
+                          "_blank"
+                        )
+                      }
+                    >
+                      VIEW
+                    </button>
+                  </article>
+                ))}
+              </div>
+            </section>
+          </>
         )}
 
         {page === "settings" && (
