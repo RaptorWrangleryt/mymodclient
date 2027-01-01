@@ -233,7 +233,7 @@ public class HudEditorScreen extends Screen {
 
     @Override
     public boolean mouseReleased(MouseButtonEvent event) {
-        if (event.button() == 0 && draggedHud != null) {
+        if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && draggedHud != null) {
             draggedHud = null;
             snapLineX = -1;
             snapLineY = -1;
