@@ -26,7 +26,14 @@ public class HudEditorScreen extends Screen {
     private double dragOffsetY;
 
     private int panelLeft;
+    private int panelTop;
+    private int panelWidth;
     private int panelHeight;
+    private int listTop;
+    private int maxVisible = 1;
+    private int scrollOffset;
+    private final List<HudModule> hudModules = new ArrayList<>();
+    private final List<Button> hudButtons = new ArrayList<>();
 
     private int snapLineX = -1;
     private int snapLineY = -1;
@@ -39,56 +46,54 @@ public class HudEditorScreen extends Screen {
 
     @Override
     protected void init() {
-        List<HudModule> hudModules = new ArrayList<>();
-
+        hudModules.clear();
+        hudButtons.clear();
         for (Module module : MyModClient.modules().getModules()) {
-            if (module instanceof HudModule hud) {
-                hudModules.add(hud);
-            }
+            if (module instanceof HudModule hud) hudModules.add(hud);
         }
 
-        int buttonWidth = 160;
-        int buttonHeight = 20;
-        int startY = 85;
+        panelLeft = 16;
+        panelTop = 16;
+        panelWidth = Math.min(270, Math.max(220, width - 32));
+        panelHeight = Math.max(180, height - 32);
+        listTop = panelTop + 82;
+        int footerTop = panelTop + panelHeight - 54;
+        maxVisible = Math.max(1, (footerTop - listTop - 8) / 25);
+        scrollOffset = Math.max(0, Math.min(scrollOffset, Math.max(0, hudModules.size() - maxVisible)));
 
-        panelLeft = this.width - 190;
-        panelHeight = 100 + hudModules.size() * 25 + 65;
-
-        int startX = panelLeft + 15;
-
+        int buttonX = panelLeft + 14;
+        int buttonWidth = panelWidth - 28;
         for (int i = 0; i < hudModules.size(); i++) {
-            HudModule hud = hudModules.get(i);
-            int y = startY + i * 25;
-
-            this.addRenderableWidget(Button.builder(
-                    toggleLabel(hud),
-                    b -> {
-                        hud.toggle();
-                        b.setMessage(toggleLabel(hud));
-                        HudLayoutConfig.save();
-                    }
-            ).bounds(startX, y, buttonWidth, buttonHeight).build());
+            HudModule element = hudModules.get(i);
+            Button button = Button.builder(toggleLabel(element), b -> {
+                element.toggle();
+                b.setMessage(toggleLabel(element));
+                HudLayoutConfig.save();
+            }).bounds(buttonX, listTop + i * 25, buttonWidth, 21).build();
+            addRenderableWidget(button);
+            hudButtons.add(button);
         }
 
-        int gridY = startY + hudModules.size() * 25 + 5;
+        Button grid = Button.builder(gridLabel(), b -> {
+            gridEnabled = !gridEnabled;
+            b.setMessage(gridLabel());
+        }).bounds(buttonX, footerTop, buttonWidth, 20).build();
+        addRenderableWidget(grid);
 
-        this.addRenderableWidget(Button.builder(
-                gridLabel(),
-                b -> {
-                    gridEnabled = !gridEnabled;
-                    b.setMessage(gridLabel());
-                }
-        ).bounds(startX, gridY, buttonWidth, buttonHeight).build());
+        Button done = Button.builder(Component.literal("DONE"), b -> onClose())
+                .bounds(buttonX, footerTop + 25, buttonWidth, 20).build();
+        addRenderableWidget(done);
+        updateHudButtons();
+    }
 
-        this.addRenderableWidget(Button.builder(
-                Component.literal("DONE"),
-                b -> this.onClose()
-        ).bounds(
-                startX,
-                gridY + 27,
-                buttonWidth,
-                buttonHeight
-        ).build());
+    private void updateHudButtons() {
+        for (int i = 0; i < hudButtons.size(); i++) {
+            boolean visible = i >= scrollOffset && i < scrollOffset + maxVisible;
+            Button button = hudButtons.get(i);
+            button.visible = visible;
+            button.active = visible;
+            button.setY(listTop + (i - scrollOffset) * 25);
+        }
     }
 
     private Component gridLabel() {
@@ -131,20 +136,20 @@ public class HudEditorScreen extends Screen {
 
         // Translucent editor panel.
         graphics.fill(
-                panelLeft, 20,
-                this.width - 10, 20 + panelHeight,
+                panelLeft, panelTop,
+                panelLeft + panelWidth, panelTop + panelHeight,
                 0xC01C2A3D
         );
 
         graphics.fill(
-                panelLeft, 20,
-                this.width - 10, 24,
+                panelLeft, panelTop,
+                panelLeft + panelWidth, panelTop + 4,
                 ClientTheme.ACCENT
         );
 
         graphics.fill(
-                panelLeft + 2, 25,
-                this.width - 12, 70,
+                panelLeft + 2, panelTop + 5,
+                panelLeft + panelWidth - 2, panelTop + 50,
                 0xA0273A52
         );
 
@@ -173,23 +178,23 @@ public class HudEditorScreen extends Screen {
                 Minecraft.getInstance().font,
                 "HUD EDITOR",
                 panelLeft + 15,
-                35,
+                panelTop + 15,
                 ClientTheme.ACCENT_LIGHT
         );
 
         graphics.text(
                 Minecraft.getInstance().font,
-                "Drag text to move it",
+                "Drag a HUD item on the game view",
                 panelLeft + 15,
-                51,
+                panelTop + 31,
                 ClientTheme.TEXT_MUTED
         );
 
         graphics.text(
                 Minecraft.getInstance().font,
-                "Toggle HUD elements below",
+                "Scroll this list to find more",
                 panelLeft + 15,
-                62,
+                panelTop + 43,
                 ClientTheme.TEXT_MUTED
         );
     }
@@ -202,11 +207,28 @@ public class HudEditorScreen extends Screen {
     }
 
     @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
+        if (mouseX >= panelLeft && mouseX <= panelLeft + panelWidth
+                && mouseY >= listTop && mouseY < panelTop + panelHeight - 58
+                && verticalAmount != 0) {
+            int next = Math.max(0, Math.min(scrollOffset - (int) Math.signum(verticalAmount),
+                    Math.max(0, hudModules.size() - maxVisible)));
+            if (next != scrollOffset) {
+                scrollOffset = next;
+                updateHudButtons();
+            }
+            return true;
+        }
+        return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
+    }
+
+    @Override
     public boolean mouseClicked(
             MouseButtonEvent event,
             boolean doubleClick
     ) {
-        if (event.button() == 0) {
+        if (event.button() == 0 && !(event.x() >= panelLeft && event.x() <= panelLeft + panelWidth
+                && event.y() >= panelTop && event.y() <= panelTop + panelHeight)) {
             for (Module module : MyModClient.modules().getModules()) {
                 if (module instanceof HudModule hud && hud.isEnabled()) {
                     int width = getHudWidth(hud);
