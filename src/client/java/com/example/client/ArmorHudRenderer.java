@@ -18,25 +18,18 @@ public final class ArmorHudRenderer {
             return;
         }
 
-        boolean enabled = false;
-
+        ArmorHudModule armorHud = null;
         for (var module : MyModClient.modules().getModules()) {
-            if (module instanceof ArmorHudModule && module.isEnabled()) {
-                enabled = true;
+            if (module instanceof ArmorHudModule hud && hud.isEnabled()) {
+                armorHud = hud;
                 break;
             }
         }
+        if (armorHud == null) return;
 
-        if (!enabled) {
-            return;
-        }
-
-        // Position immediately to the left of the hotbar
-        int screenWidth = mc.getWindow().getGuiScaledWidth();
-        int screenHeight = mc.getWindow().getGuiScaledHeight();
-
-        int x = screenWidth / 2 - 176;
-        int y = screenHeight - 19;
+        // The HUD editor controls these saved coordinates.
+        int x = armorHud.getX();
+        int y = armorHud.getY();
 
         EquipmentSlot[] slots = {
                 EquipmentSlot.HEAD,
