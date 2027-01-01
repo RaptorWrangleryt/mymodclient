@@ -2,7 +2,6 @@
 package com.example.client;
 
 import com.example.client.module.HudModule;
-import com.example.client.module.Module;
 import com.example.client.module.impl.KeysModule;
 import com.example.client.module.impl.PotionHudModule;
 import net.minecraft.client.Minecraft;
@@ -12,8 +11,6 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
-import java.util.ArrayList;
-import java.util.List;
 
 public class HudEditorScreen extends Screen {
 
@@ -29,11 +26,6 @@ public class HudEditorScreen extends Screen {
     private int panelTop;
     private int panelWidth;
     private int panelHeight;
-    private int listTop;
-    private int maxVisible = 1;
-    private int scrollOffset;
-    private final List<HudModule> hudModules = new ArrayList<>();
-    private final List<Button> hudButtons = new ArrayList<>();
 
     private int snapLineX = -1;
     private int snapLineY = -1;
@@ -46,56 +38,22 @@ public class HudEditorScreen extends Screen {
 
     @Override
     protected void init() {
-        hudModules.clear();
-        hudButtons.clear();
-        for (Module module : MyModClient.modules().getModules()) {
-            if (module instanceof HudModule hud) hudModules.add(hud);
-        }
-
-        // Keep the controls docked to the right so they don't sit over the
-        // usual left-side HUD positions while the user is trying to drag them.
+        panelWidth = Math.min(220, Math.max(180, width - 32));
         panelLeft = Math.max(16, width - panelWidth - 16);
         panelTop = 16;
-        panelWidth = Math.min(270, Math.max(220, width - 32));
-        panelHeight = Math.max(180, height - 32);
-        listTop = panelTop + 82;
-        int footerTop = panelTop + panelHeight - 54;
-        maxVisible = Math.max(1, (footerTop - listTop - 8) / 25);
-        scrollOffset = Math.max(0, Math.min(scrollOffset, Math.max(0, hudModules.size() - maxVisible)));
+        panelHeight = 88;
 
-        int buttonX = panelLeft + 14;
-        int buttonWidth = panelWidth - 28;
-        for (int i = 0; i < hudModules.size(); i++) {
-            HudModule element = hudModules.get(i);
-            Button button = Button.builder(toggleLabel(element), b -> {
-                element.toggle();
-                b.setMessage(toggleLabel(element));
-                HudLayoutConfig.save();
-            }).bounds(buttonX, listTop + i * 25, buttonWidth, 21).build();
-            addRenderableWidget(button);
-            hudButtons.add(button);
-        }
-
+        int buttonX = panelLeft + 12;
+        int buttonWidth = panelWidth - 24;
         Button grid = Button.builder(gridLabel(), b -> {
             gridEnabled = !gridEnabled;
             b.setMessage(gridLabel());
-        }).bounds(buttonX, footerTop, buttonWidth, 20).build();
+        }).bounds(buttonX, panelTop + 52, buttonWidth, 16).build();
         addRenderableWidget(grid);
 
         Button done = Button.builder(Component.literal("DONE"), b -> onClose())
-                .bounds(buttonX, footerTop + 25, buttonWidth, 20).build();
+                .bounds(buttonX, panelTop + 70, buttonWidth, 16).build();
         addRenderableWidget(done);
-        updateHudButtons();
-    }
-
-    private void updateHudButtons() {
-        for (int i = 0; i < hudButtons.size(); i++) {
-            boolean visible = i >= scrollOffset && i < scrollOffset + maxVisible;
-            Button button = hudButtons.get(i);
-            button.visible = visible;
-            button.active = visible;
-            button.setY(listTop + (i - scrollOffset) * 25);
-        }
     }
 
     private Component gridLabel() {
@@ -200,9 +158,9 @@ public class HudEditorScreen extends Screen {
 
         graphics.text(
                 Minecraft.getInstance().font,
-                "Scroll this list to find more",
+                "Drag any enabled HUD element",
                 panelLeft + 15,
-                panelTop + 43,
+                panelTop + 34,
                 ClientTheme.TEXT_MUTED
         );
     }
@@ -212,22 +170,6 @@ public class HudEditorScreen extends Screen {
                 (hud.isEnabled() ? "[ON] " : "[OFF] ")
                         + hud.getName()
         );
-    }
-
-    @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
-        if (mouseX >= panelLeft && mouseX <= panelLeft + panelWidth
-                && mouseY >= listTop && mouseY < panelTop + panelHeight - 58
-                && verticalAmount != 0) {
-            int next = Math.max(0, Math.min(scrollOffset - (int) Math.signum(verticalAmount),
-                    Math.max(0, hudModules.size() - maxVisible)));
-            if (next != scrollOffset) {
-                scrollOffset = next;
-                updateHudButtons();
-            }
-            return true;
-        }
-        return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
     }
 
     @Override
@@ -259,7 +201,6 @@ public class HudEditorScreen extends Screen {
                         dragOffsetY = event.y() - hud.getY();
                         // Screen only forwards held-button movement after its drag
                         // state is enabled. Returning true alone skips that vanilla step.
-                        setDragging(true);
                         return true;
                     }
                 }
@@ -275,7 +216,7 @@ public class HudEditorScreen extends Screen {
             double deltaX,
             double deltaY
     ) {
-        if (event.button() == 0 && draggedHud != null) {
+        if (draggedHud != null) {
             int x = (int) (event.x() - dragOffsetX);
             int y = (int) (event.y() - dragOffsetY);
 
@@ -461,7 +402,6 @@ public class HudEditorScreen extends Screen {
             draggedHud = null;
             snapLineX = -1;
             snapLineY = -1;
-            setDragging(false);
             HudLayoutConfig.save();
             return true;
         }
