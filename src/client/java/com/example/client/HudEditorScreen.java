@@ -18,6 +18,8 @@ public class HudEditorScreen extends Screen {
     private static final int SNAP_GAP = 8;
 
     private HudModule draggedHud;
+    private double dragOffsetX;
+    private double dragOffsetY;
 
     private int panelLeft;
     private int panelTop;
@@ -136,6 +138,10 @@ public class HudEditorScreen extends Screen {
             if (event.x() >= left && event.x() <= right
                     && event.y() >= top && event.y() <= bottom) {
                 draggedHud = hud;
+                // Preserve the exact point grabbed so the HUD follows the cursor
+                // without jumping to its top-left corner.
+                dragOffsetX = event.x() - hud.getX();
+                dragOffsetY = event.y() - hud.getY();
                 snapLineX = -1;
                 snapLineY = -1;
                 setDragging(true);
@@ -153,10 +159,11 @@ public class HudEditorScreen extends Screen {
             double deltaY
     ) {
         if (draggedHud != null) {
-            // Use the screen's per-event mouse delta rather than re-deriving the
-            // position from the click offset. This avoids scaled-coordinate drift.
-            int x = draggedHud.getX() + (int) Math.round(deltaX);
-            int y = draggedHud.getY() + (int) Math.round(deltaY);
+            // MouseButtonEvent carries the current absolute GUI coordinates.
+            // Keep the original grab offset so movement remains stable at every
+            // GUI scale and does not depend on how the screen dispatches deltas.
+            int x = (int) Math.round(event.x() - dragOffsetX);
+            int y = (int) Math.round(event.y() - dragOffsetY);
 
             snapLineX = -1;
             snapLineY = -1;
