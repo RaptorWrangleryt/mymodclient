@@ -19,7 +19,7 @@ public class LowFoodAlertModule extends Module {
         }
         int food = MC.player.getFoodData().getFoodLevel();
         if (food <= 6 && !warned) {
-            MC.player.displayClientMessage(Component.literal("§6[Raptor] Hunger is low!"), true);
+            MC.gui.setOverlayMessage(Component.literal("§6[Raptor] Hunger is low!"), true);
             warned = true;
         } else if (food > 8) {
             warned = false;
