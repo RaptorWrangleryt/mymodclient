@@ -278,20 +278,11 @@ public class ClickGuiScreen extends Screen {
         return s.isEmpty() ? "" : s + "...";
     }
 
+    // Crisp, square-edged panels keep the Minecraft/pixel-art look while
+    // making the layout feel cleaner and less soft/mobile-app-like.
     private static void rounded(GuiGraphicsExtractor g, int x, int y, int w, int h, int r, int color) {
         if (w <= 0 || h <= 0) return;
-        int radius = Math.max(0, Math.min(r, Math.min(w / 2, h / 2)));
-        for (int row = 0; row < h; row++) {
-            int inset = 0;
-            if (radius > 0 && row < radius) {
-                int dy = radius - row;
-                inset = radius - (int) Math.sqrt(radius * radius - dy * dy);
-            } else if (radius > 0 && row >= h - radius) {
-                int dy = row - (h - radius - 1);
-                inset = radius - (int) Math.sqrt(radius * radius - dy * dy);
-            }
-            if (w - inset * 2 > 0) g.fill(x + inset, y + row, x + w - inset, y + row + 1, color);
-        }
+        g.fill(x, y, x + w, y + h, color);
     }
 
     @Override public boolean isPauseScreen() { return false; }
