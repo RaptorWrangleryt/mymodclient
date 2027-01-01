@@ -112,11 +112,6 @@ public class HudEditorScreen extends Screen {
     }
 
     @Override
-    public boolean mouseClicked(
-            MouseButtonEvent event,
-            boolean doubleClick
-    ) {
-        // HUD hit-testing comes before editor widgets. This lets a HUD be grabbed    @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         if (event.button() != 0) {
             return super.mouseClicked(event, doubleClick);
