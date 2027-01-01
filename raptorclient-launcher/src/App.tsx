@@ -1,6 +1,7 @@
 
 import { useState } from "preact/hooks";
 import { invoke } from "@tauri-apps/api/core";
+import { openUrl } from "@tauri-apps/plugin-opener";
 import "./App.css";
 
 interface ModResult {
@@ -14,7 +15,7 @@ interface ModResult {
   project_type: string;
 }
 
-interface ModSearchResponse {
+interface MicrosoftDeviceCode {\n  device_code: string;\n  user_code: string;\n  verification_uri: string;\n  expires_in: number;\n  interval: number;\n  message: string;\n}\n\ninterface ModSearchResponse {
   hits: ModResult[];
   total_hits: number;
 }
@@ -22,7 +23,7 @@ interface ModSearchResponse {
 function App() {
   const [version, setVersion] = useState("26.2");
   const [ram, setRam] = useState("4");
-  const [signedIn] = useState(false);
+  const [signedIn, setSignedIn] = useState(false);\n  const [signingIn, setSigningIn] = useState(false);\n  const [signInMessage, setSignInMessage] = useState("");\n  const [deviceCodeInfo, setDeviceCodeInfo] = useState<MicrosoftDeviceCode | null>(null);
   const [page, setPage] = useState("home");
   const [javaStatus, setJavaStatus] = useState("Not checked");
   const [launchingOffline, setLaunchingOffline] = useState(false);
@@ -32,6 +33,42 @@ function App() {
   const [searchingMods, setSearchingMods] = useState(false);
   const [modError, setModError] = useState("");
   const [hasSearched, setHasSearched] = useState(false);
+
+
+  async function signInMicrosoft() {
+    if (signingIn) return;
+    setSigningIn(true);
+    setSignInMessage("Starting secure Microsoft sign-in...");
+    setDeviceCodeInfo(null);
+    try {
+      const info = await invoke<MicrosoftDeviceCode>("begin_microsoft_sign_in");
+      setDeviceCodeInfo(info);
+      setSignInMessage(info.message);
+      await openUrl(info.verification_uri);
+
+      const startedAt = Date.now();
+      while (Date.now() - startedAt < info.expires_in * 1000) {
+        await new Promise((resolve) => setTimeout(resolve, Math.max(info.interval, 5) * 1000));
+        const result = await invoke<string>("poll_microsoft_sign_in", {
+          deviceCode: info.device_code,
+        });
+        if (result.startsWith("Microsoft account signed in.")) {
+          setSignedIn(true);
+          setSignInMessage(result);
+          setDeviceCodeInfo(null);
+          return;
+        }
+        setSignInMessage(result);
+      }
+      setSignInMessage("The sign-in code expired. Please try again.");
+      setDeviceCodeInfo(null);
+    } catch (error) {
+      setSignInMessage(String(error));
+      setDeviceCodeInfo(null);
+    } finally {
+      setSigningIn(false);
+    }
+  }
 
   async function play() {
     setLaunchingOffline(true);
@@ -119,7 +156,7 @@ function App() {
           </div>
         </header>
 
-        {page === "home" && (
+        {signInMessage && (\n          <section class="mods-message">\n            {signInMessage}\n            {deviceCodeInfo && (\n              <div>\n                <strong>Code: {deviceCodeInfo.user_code}</strong>\n                <p>Enter this code at {deviceCodeInfo.verification_uri}</p>\n              </div>\n            )}\n          </section>\n        )}\n\n        {page === "home" && (
           <>
             <section class="hero">
               <div class="hero-glow" />
