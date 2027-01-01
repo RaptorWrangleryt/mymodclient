@@ -40,7 +40,7 @@ public class MyModClient implements ClientModInitializer {
         openMenuKey = KeyMappingHelper.registerKeyMapping(
                 new KeyMapping(
                         "key." + MOD_ID + ".open_menu",
-                        InputConstants.Type.KEYSYM,
+                        InputConstants.Type.KEYBOARD,
                         InputConstants.KEY_RSHIFT,
                         category
                 )
