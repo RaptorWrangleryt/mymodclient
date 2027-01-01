@@ -75,25 +75,6 @@ public class HudEditorScreen extends Screen {
                 ClientTheme.ACCENT
         );
 
-        // Magnetic snapping guide lines.
-        if (draggedHud != null) {
-            if (snapLineX >= 0) {
-                graphics.fill(
-                        snapLineX, 0,
-                        snapLineX + 1, this.height,
-                        ClientTheme.ACCENT_LIGHT
-                );
-            }
-
-            if (snapLineY >= 0) {
-                graphics.fill(
-                        0, snapLineY,
-                        this.width, snapLineY + 1,
-                        ClientTheme.ACCENT_LIGHT
-                );
-            }
-        }
-
         super.extractRenderState(graphics, mouseX, mouseY, delta);
 
         graphics.text(
@@ -153,122 +134,40 @@ public class HudEditorScreen extends Screen {
     }
 
     @Override
+    public void mouseMoved(double mouseX, double mouseY) {
+        // Mouse movement is the reliable source of the live cursor position.
+        // Do not depend on the drag callback's button-event coordinates.
+        if (draggedHud != null) {
+            moveDraggedHud(mouseX, mouseY);
+        }
+        super.mouseMoved(mouseX, mouseY);
+    }
+
+    @Override
     public boolean mouseDragged(
             MouseButtonEvent event,
             double deltaX,
             double deltaY
     ) {
         if (draggedHud != null) {
-            // MouseButtonEvent carries the current absolute GUI coordinates.
-            // Keep the original grab offset so movement remains stable at every
-            // GUI scale and does not depend on how the screen dispatches deltas.
-            int x = (int) Math.round(event.x() - dragOffsetX);
-            int y = (int) Math.round(event.y() - dragOffsetY);
-
-            snapLineX = -1;
-            snapLineY = -1;
-
-            int width = getHudWidth(draggedHud);
-            int height = getHudHeight(draggedHud);
-
-            x = Math.max(0, Math.min(x, this.width - width));
-            y = Math.max(0, Math.min(y, this.height - height));
-
-            // Screen edge and center snapping.
-            int centerX = (this.width - width) / 2;
-            int rightX = this.width - width;
-
-            if (Math.abs(x) <= SNAP_DISTANCE) {
-                x = 0;
-                snapLineX = 0;
-            } else if (Math.abs(x - centerX) <= SNAP_DISTANCE) {
-                x = centerX;
-                snapLineX = this.width / 2;
-            } else if (Math.abs(x - rightX) <= SNAP_DISTANCE) {
-                x = rightX;
-                snapLineX = this.width;
-            }
-
-            int centerY = (this.height - height) / 2;
-            int bottomY = this.height - height;
-
-            if (Math.abs(y) <= SNAP_DISTANCE) {
-                y = 0;
-                snapLineY = 0;
-            } else if (Math.abs(y - centerY) <= SNAP_DISTANCE) {
-                y = centerY;
-                snapLineY = this.height / 2;
-            } else if (Math.abs(y - bottomY) <= SNAP_DISTANCE) {
-                y = bottomY;
-                snapLineY = this.height;
-            }
-
-            // Snap to other enabled HUD elements.
-            for (Module module : MyModClient.modules().getModules()) {
-                if (!(module instanceof HudModule other)
-                        || other == draggedHud
-                        || !other.isEnabled()) {
-                    continue;
-                }
-
-                int otherX = other.getX();
-                int otherY = other.getY();
-                int otherWidth = getHudWidth(other);
-                int otherHeight = getHudHeight(other);
-
-                // Edge alignment.
-                if (Math.abs(x - otherX) <= SNAP_DISTANCE) {
-                    x = otherX;
-                    snapLineX = x;
-                } else if (Math.abs(x + width - otherX - otherWidth)
-                        <= SNAP_DISTANCE) {
-                    x = otherX + otherWidth - width;
-                    snapLineX = x + width / 2;
-                }
-
-                if (Math.abs(y - otherY) <= SNAP_DISTANCE) {
-                    y = otherY;
-                    snapLineY = y;
-                } else if (Math.abs(y + height - otherY - otherHeight)
-                        <= SNAP_DISTANCE) {
-                    y = otherY + otherHeight - height;
-                    snapLineY = y + height / 2;
-                }
-
-                // 8-pixel horizontal spacing.
-                int rightGapX = otherX + otherWidth + SNAP_GAP;
-                int leftGapX = otherX - width - SNAP_GAP;
-
-                if (Math.abs(x - rightGapX) <= SNAP_DISTANCE) {
-                    x = rightGapX;
-                    snapLineX = otherX + otherWidth;
-                } else if (Math.abs(x - leftGapX) <= SNAP_DISTANCE) {
-                    x = leftGapX;
-                    snapLineX = otherX;
-                }
-
-                // 8-pixel vertical spacing.
-                int bottomGapY = otherY + otherHeight + SNAP_GAP;
-                int topGapY = otherY - height - SNAP_GAP;
-
-                if (Math.abs(y - bottomGapY) <= SNAP_DISTANCE) {
-                    y = bottomGapY;
-                    snapLineY = otherY + otherHeight;
-                } else if (Math.abs(y - topGapY) <= SNAP_DISTANCE) {
-                    y = topGapY;
-                    snapLineY = otherY;
-                }
-            }
-
-            // Keep final position inside the screen.
-            x = Math.max(0, Math.min(x, this.width - width));
-            y = Math.max(0, Math.min(y, this.height - height));
-
-            draggedHud.setPosition(x, y);
+            // Keep this as a fallback for versions that deliver drag without move.
+            moveDraggedHud(event.x(), event.y());
             return true;
         }
-
         return super.mouseDragged(event, deltaX, deltaY);
+    }
+
+    private void moveDraggedHud(double mouseX, double mouseY) {
+        int hudWidth = getHudWidth(draggedHud);
+        int hudHeight = getHudHeight(draggedHud);
+
+        int x = (int) Math.round(mouseX - dragOffsetX);
+        int y = (int) Math.round(mouseY - dragOffsetY);
+
+        x = Math.max(0, Math.min(x, Math.max(0, this.width - hudWidth)));
+        y = Math.max(0, Math.min(y, Math.max(0, this.height - hudHeight)));
+
+        draggedHud.setPosition(x, y);
     }
 
     private static int getHudWidth(HudModule hud) {
