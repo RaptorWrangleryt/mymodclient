@@ -28,9 +28,10 @@ public abstract class Module {
                  "Keys", "Array List", "Potion HUD", "Ping", "AppleSkin",
                  "Biome", "World Time", "Weather", "Held Item Durability",
                  "Food Level" -> "HUD";
-            case "Armor HUD" -> "Inventory";
+            case "Armor HUD", "Durability Alert" -> "Inventory";
             case "Fullbright", "No Clouds", "Shulker Preview" -> "Visual";
             case "Crystal Tracking" -> "Combat Info";
+            case "Low Health Alert", "Low Food Alert" -> "Utilities";
             case "Low Render Distance", "Low Particles", "Entity Distance",
                  "Biome Blend" -> "Performance";
             default -> "World";
