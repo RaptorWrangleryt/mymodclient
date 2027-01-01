@@ -4,6 +4,7 @@ package com.example.client;
 import com.example.client.module.HudModule;
 import com.example.client.module.Module;
 import com.example.client.module.impl.KeysModule;
+import com.example.client.module.impl.ArmorHudModule;
 import com.example.client.module.impl.PotionHudModule;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -192,6 +193,9 @@ public class HudEditorScreen extends Screen {
         if (hud instanceof KeysModule) {
             return 70;
         }
+        if (hud instanceof ArmorHudModule) {
+            return 80;
+        }
 
         return mc.font.width(hud.getText()) + 8;
     }
@@ -207,6 +211,9 @@ public class HudEditorScreen extends Screen {
 
         if (hud instanceof KeysModule) {
             return 57;
+        }
+        if (hud instanceof ArmorHudModule) {
+            return 18;
         }
 
         return 16;
