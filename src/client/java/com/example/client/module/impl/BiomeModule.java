@@ -21,6 +21,10 @@ public class BiomeModule extends HudModule {
         if (key.startsWith("ResourceKey[") && key.endsWith("]")) {
             key = key.substring("ResourceKey[".length(), key.length() - 1);
         }
+        // ResourceKey.toString() can include both the registry and the value:
+        // "minecraft:worldgen/biome / minecraft:plains". Keep only the value.
+        int valueSeparator = key.lastIndexOf(" / ");
+        if (valueSeparator >= 0) key = key.substring(valueSeparator + 3);
         int namespaceSeparator = key.indexOf(':');
         if (namespaceSeparator >= 0) {
             String namespace = key.substring(0, namespaceSeparator);
