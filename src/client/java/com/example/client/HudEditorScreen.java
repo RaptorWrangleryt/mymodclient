@@ -200,8 +200,7 @@ public class HudEditorScreen extends Screen {
                         draggedHud = hud;
                         dragOffsetX = event.x() - hud.getX();
                         dragOffsetY = event.y() - hud.getY();
-                        // Screen only forwards held-button movement after its drag
-                        // state is enabled. Returning true alone skips that vanilla step.
+                        setDragging(true);
                         return true;
                     }
                 }
@@ -403,6 +402,7 @@ public class HudEditorScreen extends Screen {
             draggedHud = null;
             snapLineX = -1;
             snapLineY = -1;
+            setDragging(false);
             HudLayoutConfig.save();
             return true;
         }
