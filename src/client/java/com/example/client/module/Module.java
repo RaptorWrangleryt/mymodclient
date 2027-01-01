@@ -23,11 +23,12 @@ public abstract class Module {
     public String getCategory() {
         if (name.startsWith("GUI Color")) return "Utilities";
         return switch (name) {
-            case "FPS", "Armor HUD", "Totem Counter", "Crystal Counter",
+            case "FPS", "Totem Counter", "Crystal Counter",
                  "Coordinates", "Clock", "Speed", "Direction", "Memory",
                  "Keys", "Array List", "Potion HUD", "Ping", "AppleSkin",
                  "Biome", "World Time", "Weather", "Held Item Durability",
                  "Food Level" -> "HUD";
+            case "Armor HUD" -> "Inventory";
             case "Fullbright", "No Clouds", "Shulker Preview" -> "Visual";
             case "Crystal Tracking" -> "Combat Info";
             case "Low Render Distance", "Low Particles", "Entity Distance",
