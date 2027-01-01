@@ -15,7 +15,16 @@ interface ModResult {
   project_type: string;
 }
 
-interface MicrosoftDeviceCode {\n  device_code: string;\n  user_code: string;\n  verification_uri: string;\n  expires_in: number;\n  interval: number;\n  message: string;\n}\n\ninterface ModSearchResponse {
+interface MicrosoftDeviceCode {
+  device_code: string;
+  user_code: string;
+  verification_uri: string;
+  expires_in: number;
+  interval: number;
+  message: string;
+}
+
+interface ModSearchResponse {
   hits: ModResult[];
   total_hits: number;
 }
@@ -23,7 +32,10 @@ interface MicrosoftDeviceCode {\n  device_code: string;\n  user_code: string;\n 
 function App() {
   const [version, setVersion] = useState("26.2");
   const [ram, setRam] = useState("4");
-  const [signedIn, setSignedIn] = useState(false);\n  const [signingIn, setSigningIn] = useState(false);\n  const [signInMessage, setSignInMessage] = useState("");\n  const [deviceCodeInfo, setDeviceCodeInfo] = useState<MicrosoftDeviceCode | null>(null);
+  const [signedIn, setSignedIn] = useState(false);
+  const [signingIn, setSigningIn] = useState(false);
+  const [signInMessage, setSignInMessage] = useState("");
+  const [deviceCodeInfo, setDeviceCodeInfo] = useState<MicrosoftDeviceCode | null>(null);
   const [page, setPage] = useState("home");
   const [javaStatus, setJavaStatus] = useState("Not checked");
   const [launchingOffline, setLaunchingOffline] = useState(false);
@@ -156,7 +168,19 @@ function App() {
           </div>
         </header>
 
-        {signInMessage && (\n          <section class="mods-message">\n            {signInMessage}\n            {deviceCodeInfo && (\n              <div>\n                <strong>Code: {deviceCodeInfo.user_code}</strong>\n                <p>Enter this code at {deviceCodeInfo.verification_uri}</p>\n              </div>\n            )}\n          </section>\n        )}\n\n        {page === "home" && (
+        {signInMessage && (
+          <section class="mods-message">
+            {signInMessage}
+            {deviceCodeInfo && (
+              <div>
+                <strong>Code: {deviceCodeInfo.user_code}</strong>
+                <p>Enter this code at {deviceCodeInfo.verification_uri}</p>
+              </div>
+            )}
+          </section>
+        )}
+
+        {page === "home" && (
           <>
             <section class="hero">
               <div class="hero-glow" />
