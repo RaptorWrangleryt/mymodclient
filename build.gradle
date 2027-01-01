@@ -49,9 +49,11 @@ base {
 	archivesName = "RaptorClient-${minecraft_version}"
 }
 
+def modProjectName = project.name
+
 jar {
 	from("LICENSE") {
-		rename { "${it}_${project.name}" }
+		rename { "${it}_${modProjectName}" }
 	}
 }
 
