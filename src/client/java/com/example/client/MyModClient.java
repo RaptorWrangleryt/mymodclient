@@ -78,9 +78,10 @@ public class MyModClient implements ClientModInitializer {
             }
         });
 
-        ClientLifecycleEvents.CLIENT_STOPPING.register(
-                client -> modules.shutdown()
-        );
+        ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {
+            HudLayoutConfig.save();
+            modules.shutdown();
+        });
 
         HudRenderer.register();
 
