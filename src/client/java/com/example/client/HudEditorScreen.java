@@ -151,8 +151,16 @@ public class HudEditorScreen extends Screen {
             double deltaY
     ) {
         if (draggedHud != null) {
-            // Keep this as a fallback for versions that deliver drag without move.
-            moveDraggedHud(event.x(), event.y());
+            // The MouseButtonEvent keeps the original press coordinates on some
+            // Minecraft versions. Drag deltas are the changing cursor movement,
+            // so accumulate them from the HUD's current position instead.
+            int hudWidth = getHudWidth(draggedHud);
+            int hudHeight = getHudHeight(draggedHud);
+            int x = draggedHud.getX() + (int) Math.round(deltaX);
+            int y = draggedHud.getY() + (int) Math.round(deltaY);
+            x = Math.max(0, Math.min(x, Math.max(0, this.width - hudWidth)));
+            y = Math.max(0, Math.min(y, Math.max(0, this.height - hudHeight)));
+            draggedHud.setPosition(x, y);
             return true;
         }
         return super.mouseDragged(event, deltaX, deltaY);
