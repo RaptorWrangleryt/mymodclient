@@ -145,7 +145,7 @@ function App() {
         <div class="sidebar-bottom">
           <div class="status-dot" />
           <span>LAUNCHER READY</span>
-          <small>VERSION 1.0.4</small>
+          <small>VERSION 1.0.5</small>
         </div>
       </aside>
 
