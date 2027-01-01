@@ -26,6 +26,7 @@ function App() {
   const [page, setPage] = useState("home");
   const [javaStatus, setJavaStatus] = useState("Not checked");
   const [checkingJava, setCheckingJava] = useState(false);
+  const [launchingOffline, setLaunchingOffline] = useState(false);
 
   const [modQuery, setModQuery] = useState("");
   const [mods, setMods] = useState<ModResult[]>([]);
@@ -48,7 +49,20 @@ function App() {
   }
 
   async function play() {
-    await checkJava();
+    setLaunchingOffline(true);
+    setJavaStatus("Checking Java...");
+
+    try {
+      const java = await invoke<string>("detect_java");
+      setJavaStatus(java);
+
+      const result = await invoke<string>("launch_offline_dev_client");
+      setJavaStatus(result);
+    } catch (error) {
+      setJavaStatus(String(error));
+    } finally {
+      setLaunchingOffline(false);
+    }
   }
 
   async function searchMods() {
@@ -129,12 +143,13 @@ function App() {
                 <h1>UNLEASH<br /><span>YOUR GAME.</span></h1>
                 <p>Welcome to RaptorClient. Your Minecraft experience, upgraded.</p>
 
-                <button class="play-button" onClick={play} disabled={checkingJava}>
+                <button class="play-button" onClick={play} disabled={launchingOffline}>
                   <span>▶</span>
-                  {checkingJava ? "CHECKING JAVA..." : "CHECK JAVA"}
+                  {launchingOffline ? "STARTING DEV CLIENT..." : "LAUNCH OFFLINE DEV CLIENT"}
                 </button>
 
                 <small class="play-note">{javaStatus}</small>
+                <small class="play-note">Local Fabric development mode. This runs the RaptorClient source project, not a standalone licensed game install.</small>
               </div>
               <div class="hero-mark">R</div>
               <div class="hero-version">RC / 001</div>
