@@ -55,7 +55,7 @@ public abstract class Module {
                  "Food Level" -> "HUD";
             case "Armor HUD", "Durability Alert" -> "Inventory";
             case "Fullbright", "No Clouds", "Shulker Preview" -> "Visual";
-            case "Crystal Tracking" -> "Combat Info";
+            case "Crystal Tracking", "Nearby Players", "Target Info", "Crystal Range" -> "Combat Info";
             case "Low Health Alert", "Low Food Alert" -> "Utilities";
             case "Low Render Distance", "Low Particles", "Entity Distance",
                  "Biome Blend" -> "Performance";
