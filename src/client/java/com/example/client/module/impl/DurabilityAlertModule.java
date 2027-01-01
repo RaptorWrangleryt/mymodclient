@@ -32,7 +32,7 @@ public class DurabilityAlertModule extends Module {
         int remaining = stack.getMaxDamage() - stack.getDamageValue();
         int threshold = Math.max(1, stack.getMaxDamage() / 10);
         if (remaining <= threshold && !warned) {
-            MC.player.displayClientMessage(Component.literal("§c[Raptor] " + stack.getHoverName().getString() + " is almost broken!"), true);
+            MC.gui.setOverlayMessage(Component.literal("§c[Raptor] " + stack.getHoverName().getString() + " is almost broken!"), true);
             warned = true;
         } else if (remaining > threshold) {
             warned = false;
