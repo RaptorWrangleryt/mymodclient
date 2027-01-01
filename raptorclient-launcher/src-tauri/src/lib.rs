@@ -48,6 +48,99 @@ async fn begin_microsoft_sign_in() -> Result<MicrosoftDeviceCode, String> {
     })
 }
 
+async fn exchange_json(
+    client: &reqwest::Client,
+    url: &str,
+    payload: serde_json::Value,
+    stage: &str,
+) -> Result<serde_json::Value, String> {
+    let response = client.post(url).json(&payload).send().await
+        .map_err(|error| format!("{stage}: network request failed: {error}"))?;
+    let status = response.status();
+    let body: serde_json::Value = response.json().await
+        .map_err(|error| format!("{stage}: could not read response: {error}"))?;
+    if !status.is_success() {
+        let detail = body["Message"].as_str()
+            .or_else(|| body["errorMessage"].as_str())
+            .or_else(|| body["error"].as_str())
+            .unwrap_or("The service rejected the request.");
+        return Err(format!("{stage}: {detail} (HTTP {status})"));
+    }
+    Ok(body)
+}
+
+async fn authenticate_minecraft(microsoft_access_token: &str) -> Result<(String, String), String> {
+    let client = reqwest::Client::new();
+    let xbl = exchange_json(
+        &client,
+        "https://user.auth.xboxlive.com/user/authenticate",
+        serde_json::json!({
+            "Properties": {
+                "AuthMethod": "RPS",
+                "SiteName": "user.auth.xboxlive.com",
+                "RpsTicket": format!("d={microsoft_access_token}")
+            },
+            "RelyingParty": "http://auth.xboxlive.com",
+            "TokenType": "JWT"
+        }),
+        "Xbox Live authentication",
+    ).await?;
+    let xbl_token = xbl["Token"].as_str().ok_or("Xbox Live did not return a token.")?;
+    let user_hash = xbl["DisplayClaims"]["xui"][0]["uhs"].as_str()
+        .ok_or("Xbox Live did not return a user hash.")?;
+
+    let xsts = exchange_json(
+        &client,
+        "https://xsts.auth.xboxlive.com/xsts/authorize",
+        serde_json::json!({
+            "Properties": {
+                "SandboxId": "RETAIL",
+                "UserTokens": [xbl_token]
+            },
+            "RelyingParty": "rp://api.minecraftservices.com/",
+            "TokenType": "JWT"
+        }),
+        "Xbox security authentication",
+    ).await?;
+    let xsts_token = xsts["Token"].as_str().ok_or("Xbox security did not return a token.")?;
+
+    let login = exchange_json(
+        &client,
+        "https://api.minecraftservices.com/authentication/login_with_xbox",
+        serde_json::json!({
+            "identityToken": format!("XBL3.0 x={user_hash};{xsts_token}")
+        }),
+        "Minecraft authentication",
+    ).await?;
+    let minecraft_token = login["access_token"].as_str()
+        .ok_or("Minecraft did not return an access token.")?.to_string();
+
+    let entitlements = client.get("https://api.minecraftservices.com/entitlements/mcstore")
+        .bearer_auth(&minecraft_token).send().await
+        .map_err(|error| format!("Could not check Minecraft ownership: {error}"))?;
+    if !entitlements.status().is_success() {
+        return Err(format!("Minecraft ownership check failed (HTTP {}).", entitlements.status()));
+    }
+    let entitlement_body: serde_json::Value = entitlements.json().await
+        .map_err(|error| format!("Could not read Minecraft ownership: {error}"))?;
+    if !entitlement_body["items"].as_array().is_some_and(|items| !items.is_empty()) {
+        return Err("This Microsoft account does not appear to own Minecraft: Java Edition.".to_string());
+    }
+
+    let profile = client.get("https://api.minecraftservices.com/minecraft/profile")
+        .bearer_auth(&minecraft_token).send().await
+        .map_err(|error| format!("Could not load Minecraft profile: {error}"))?;
+    if !profile.status().is_success() {
+        return Err(format!("Minecraft profile is unavailable (HTTP {}).", profile.status()));
+    }
+    let profile_body: serde_json::Value = profile.json().await
+        .map_err(|error| format!("Could not read Minecraft profile: {error}"))?;
+    let name = profile_body["name"].as_str().ok_or(
+        "No Java Edition profile was found for this account."
+    )?.to_string();
+    Ok((minecraft_token, name))
+}
+
 #[tauri::command]
 async fn poll_microsoft_sign_in(device_code: String) -> Result<String, String> {
     let response = reqwest::Client::new()
@@ -64,9 +157,11 @@ async fn poll_microsoft_sign_in(device_code: String) -> Result<String, String> {
     let body: serde_json::Value = response.json().await
         .map_err(|error| format!("Could not read Microsoft's token response: {error}"))?;
     if status.is_success() {
-        let token = body["access_token"].as_str().ok_or("Microsoft did not return an access token.")?.to_string();
-        *microsoft_token_store().lock().map_err(|_| "Sign-in storage is unavailable.".to_string())? = Some(token);
-        return Ok("Microsoft account signed in. Xbox and Minecraft authorization are the next step.".to_string());
+        let microsoft_token = body["access_token"].as_str()
+            .ok_or("Microsoft did not return an access token.")?.to_string();
+        let (minecraft_token, profile_name) = authenticate_minecraft(&microsoft_token).await?;
+        *microsoft_token_store().lock().map_err(|_| "Sign-in storage is unavailable.".to_string())? = Some(minecraft_token);
+        return Ok(format!("Minecraft account connected as {profile_name}. Ownership verified."));
     }
     match body["error"].as_str().unwrap_or("") {
         "authorization_pending" => Ok("Waiting for you to approve sign-in in your browser...".to_string()),
