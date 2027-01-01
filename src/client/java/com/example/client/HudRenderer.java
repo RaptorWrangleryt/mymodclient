@@ -192,142 +192,69 @@ public final class HudRenderer {
     ) {
         int x = hud.getX();
         int y = hud.getY();
-
-        if (MC_PLAYER_UNAVAILABLE(mc)) {
-            return;
-        }
+        if (mc.player == null) return;
 
         var effects = mc.player.getActiveEffects();
-
-        int width = mc.font.width("POTIONS") + 12;
-
+        int width = 154;
         for (MobEffectInstance effect : effects) {
-            String name = effect.getEffect().value()
-                    .getDisplayName().getString();
-
+            String name = effect.getEffect().value().getDisplayName().getString();
             String level = toRoman(effect.getAmplifier() + 1);
             String timer = formatDuration(effect.getDuration());
-
-            int rowWidth = 10 + 5
-                    + mc.font.width(name + " " + level)
-                    + 8
-                    + mc.font.width(timer);
-
-            width = Math.max(width, rowWidth);
+            width = Math.max(width, 18 + mc.font.width(name + " " + level)
+                    + mc.font.width(timer) + 24);
         }
+        int rowHeight = 25;
+        int height = 27 + Math.max(1, effects.size()) * rowHeight + 5;
+
+        // Soft layered panel, accent rail and a compact header.
+        graphics.fill(x - 5, y - 5, x + width + 5, y + height, 0xA0000000);
+        graphics.fill(x - 4, y - 4, x + width + 4, y + height - 1, 0xF0142028);
+        graphics.fill(x - 4, y - 4, x - 2, y + height - 1, ClientTheme.ACCENT);
+        graphics.fill(x + 4, y + 4, x + width, y + 25, 0xFF1D2D35);
+        graphics.text(mc.font, "EFFECT TIMER", x + 11, y + 10, ClientTheme.ACCENT_LIGHT);
+        String count = effects.size() + " ACTIVE";
+        graphics.text(mc.font, count, x + width - mc.font.width(count) - 5,
+                y + 10, ClientTheme.TEXT_MUTED);
 
         if (effects.isEmpty()) {
-            width = Math.max(width, mc.font.width("No active effects") + 12);
-        }
-
-        int height = 18 + Math.max(1, effects.size()) * 14;
-
-        // Main background
-        graphics.fill(
-                x - 4, y - 4,
-                x + width + 5, y + height,
-                ClientTheme.PANEL
-        );
-
-        // Accent border
-        graphics.fill(
-                x - 4, y - 4,
-                x - 2, y + height,
-                ClientTheme.ACCENT
-        );
-
-        // Header
-        graphics.text(
-                mc.font,
-                "POTIONS",
-                x,
-                y,
-                ClientTheme.ACCENT_LIGHT
-        );
-
-        graphics.fill(
-                x,
-                y + 12,
-                x + width - 2,
-                y + 13,
-                ClientTheme.BORDER
-        );
-
-        if (effects.isEmpty()) {
-            graphics.text(
-                    mc.font,
-                    "No active effects",
-                    x,
-                    y + 19,
-                    ClientTheme.TEXT_MUTED
-            );
+            graphics.text(mc.font, "No active effects", x + 11, y + 35,
+                    ClientTheme.TEXT_MUTED);
             return;
         }
 
-        int rowY = y + 18;
-
+        int rowY = y + 30;
         for (MobEffectInstance effect : effects) {
-            String name = effect.getEffect().value()
-                    .getDisplayName().getString();
-
-            int levelNumber = effect.getAmplifier() + 1;
-            String level = toRoman(levelNumber);
+            String name = effect.getEffect().value().getDisplayName().getString();
+            String level = toRoman(effect.getAmplifier() + 1);
             String timer = formatDuration(effect.getDuration());
-
-            int effectColor =
-                    0xFF000000 | effect.getEffect().value().getColor();
-
+            int effectColor = 0xFF000000 | effect.getEffect().value().getColor();
             int timerWidth = mc.font.width(timer);
 
-            // Colored effect indicator
-            graphics.fill(
-                    x,
-                    rowY + 2,
-                    x + 10,
-                    rowY + 12,
-                    effectColor
-            );
+            graphics.fill(x + 4, rowY, x + width, rowY + 22, 0xFF1B2930);
+            // Small custom potion-bottle style icon.
+            graphics.fill(x + 10, rowY + 5, x + 18, rowY + 17, effectColor);
+            graphics.fill(x + 12, rowY + 3, x + 16, rowY + 6, 0xFFB9C8CB);
+            graphics.fill(x + 11, rowY + 10, x + 17, rowY + 12, 0x55FFFFFF);
 
-            // Small highlight inside the indicator
-            graphics.fill(
-                    x + 2,
-                    rowY + 4,
-                    x + 4,
-                    rowY + 6,
-                    0xFFFFFFFF
-            );
-
-            // Colored effect name
-            graphics.text(
-                    mc.font,
-                    name,
-                    x + 15,
-                    rowY + 2,
-                    effectColor
-            );
-
-            // Effect level
-            int levelX = x + 15 + mc.font.width(name) + 4;
-
-            graphics.text(
-                    mc.font,
-                    level,
-                    levelX,
-                    rowY + 2,
-                    ClientTheme.ACCENT_LIGHT
-            );
-
-            // Duration aligned to the right
-            graphics.text(
-                    mc.font,
-                    timer,
-                    x + width - timerWidth,
-                    rowY + 2,
-                    ClientTheme.TEXT
-            );
-
-            rowY += 14;
+            int nameX = x + 25;
+            int timerX = x + width - timerWidth - 9;
+            int availableNameWidth = Math.max(20, timerX - nameX - 8);
+            String label = fitEffectName(mc, name + " " + level, availableNameWidth);
+            graphics.text(mc.font, label, nameX, rowY + 7, effectColor);
+            graphics.fill(timerX - 4, rowY + 4, timerX + timerWidth + 4,
+                    rowY + 19, 0xFF263B42);
+            graphics.text(mc.font, timer, timerX, rowY + 7, ClientTheme.TEXT);
+            rowY += rowHeight;
         }
+    }
+
+    private static String fitEffectName(Minecraft mc, String value, int maxWidth) {
+        if (mc.font.width(value) <= maxWidth) return value;
+        String result = value;
+        while (!result.isEmpty() && mc.font.width(result + "...") > maxWidth) {
+            result = result.substring(0, result.length() - 1);
+        }
+        return result.isEmpty() ? "" : result + "...";
     }
 
     private static boolean MC_PLAYER_UNAVAILABLE(Minecraft mc) {
