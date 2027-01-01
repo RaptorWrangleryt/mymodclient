@@ -102,6 +102,12 @@ public class HudEditorScreen extends Screen {
         );
     }
 
+    // The HUD editor must keep the live world sharp so HUD elements remain easy to see and grab.
+    @Override
+    protected void extractBlurredBackground(GuiGraphicsExtractor graphics) {
+        // Intentionally no-op: do not blur the game behind the editor.
+    }
+
     @Override
     public void extractRenderState(
             GuiGraphicsExtractor graphics,
