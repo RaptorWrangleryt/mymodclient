@@ -233,8 +233,9 @@ public class HudEditorScreen extends Screen {
             MouseButtonEvent event,
             boolean doubleClick
     ) {
-        if (event.button() == 0 && !(event.x() >= panelLeft && event.x() <= panelLeft + panelWidth
-                && event.y() >= panelTop && event.y() <= panelTop + panelHeight)) {
+        // HUD hit-testing takes priority over the module toggle widgets. This lets
+        // the visible HUD itself be grabbed even when it overlaps the editor panel.
+        if (event.button() == 0) {
             for (Module module : MyModClient.modules().getModules()) {
                 if (module instanceof HudModule hud && hud.isEnabled()) {
                     int width = getHudWidth(hud);
