@@ -22,7 +22,6 @@ import com.example.client.module.impl.PotionHudModule;
 import com.example.client.module.impl.PingModule;
 import com.example.client.module.impl.GuiColorModule;
 import com.example.client.module.impl.CrystalTrackingModule;
-import com.example.client.module.impl.NearbyPlayersModule;
 import com.example.client.module.impl.TargetInfoModule;
 import com.example.client.module.impl.CrystalRangeModule;
 import com.example.client.module.impl.FullbrightModule;
@@ -72,7 +71,6 @@ public class ModuleManager {
         register(new EntityDistanceModule());
         register(new BiomeBlendModule());
         register(new CrystalTrackingModule());
-        register(new NearbyPlayersModule());
         register(new TargetInfoModule());
         register(new CrystalRangeModule());
         register(new FullbrightModule());
