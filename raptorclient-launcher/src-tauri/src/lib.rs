@@ -414,11 +414,34 @@ async fn install_and_launch_minecraft(version: String, ram_gb: u32) -> Result<St
     };
     let main_class = fabric["mainClass"].as_str().or(vanilla["mainClass"].as_str()).ok_or("Minecraft main class missing.")?;
     let natives = root.join("natives");
+    let native_path = natives.to_string_lossy().to_string();
+    let mut jvm_args = Vec::new();
+    if let Some(items) = vanilla["arguments"]["jvm"].as_array() {
+        for item in items {
+            if let Some(value) = item.as_str() { jvm_args.push(value.to_string()); }
+            else if let Some(values) = item["value"].as_array() {
+                for value in values { if let Some(arg) = value.as_str() { jvm_args.push(arg.to_string()); } }
+            } else if let Some(value) = item["value"].as_str() { jvm_args.push(value.to_string()); }
+        }
+    }
+    if let Some(items) = fabric["arguments"]["jvm"].as_array() {
+        for item in items {
+            if let Some(value) = item.as_str() { jvm_args.push(value.to_string()); }
+            else if let Some(values) = item["value"].as_array() {
+                for value in values { if let Some(arg) = value.as_str() { jvm_args.push(arg.to_string()); } }
+            } else if let Some(value) = item["value"].as_str() { jvm_args.push(value.to_string()); }
+        }
+    }
     std::fs::create_dir_all(&natives).map_err(|e| e.to_string())?;
     let java = std::env::var("JAVA").unwrap_or_else(|_| "java".into());
     let mut cmd = Command::new(java);
-    cmd.arg(format!("-Xmx{}G", ram_gb)).arg("-Xms1G")
-        .arg(format!("-Djava.library.path={}", natives.to_string_lossy()))
+    cmd.arg(format!("-Xmx{}G", ram_gb)).arg("-Xms1G");
+    for arg in jvm_args {
+        let arg = resolve(arg);
+        if arg == "-cp" || arg == "-classpath" || arg == "${classpath}" { continue; }
+        cmd.arg(arg.replace("${natives_directory}", &native_path));
+    }
+    cmd.arg(format!("-Djava.library.path={}", native_path))
         .arg("-cp").arg(classpath.join(if cfg!(windows) { ";" } else { ":" }))
         .arg(main_class).args(game_args.into_iter().map(resolve)).current_dir(&root);
     cmd.spawn().map_err(|e| format!("Could not launch Minecraft. Check Java is installed: {e}"))?;
