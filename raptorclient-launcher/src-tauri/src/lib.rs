@@ -1,4 +1,5 @@
 use std::path::{Path, PathBuf};
+use std::io::Cursor;
 use std::process::Command;
 use std::sync::{Mutex, OnceLock};
 
@@ -348,8 +349,32 @@ async fn install_and_launch_minecraft(version: String, ram_gb: u32) -> Result<St
             if p.len() >= 3 {
                 let rel = format!("{}/{}/{}/{}-{}.jar", p[0].replace('.', "/"), p[1], p[2], p[1], p[2]);
                 let path = libs.join(&rel);
-                save_download(&client, &format!("https://libraries.minecraft.net/{}", rel), &path).await?;
+                let base = lib["url"].as_str().unwrap_or("https://libraries.minecraft.net/");
+                save_download(&client, &format!("{}{}", base.trim_end_matches('/'), format!("/{rel}")), &path).await?;
                 classpath.push(path.to_string_lossy().to_string());
+            }
+        }
+        let platform = if cfg!(windows) { "windows" } else if cfg!(target_os="macos") { "osx" } else { "linux" };
+        let arch = if cfg!(target_arch="x86_64") { "64" } else { "32" };
+        if let Some(template) = lib["natives"][platform].as_str() {
+            let classifier = template.replace("${arch}", arch);
+            if let Some(native) = lib["downloads"]["classifiers"][&classifier].as_object() {
+                if let (Some(rel), Some(url)) = (native["path"].as_str(), native["url"].as_str()) {
+                    let jar_path = libs.join(rel);
+                    save_download(&client, url, &jar_path).await?;
+                    let bytes = std::fs::read(&jar_path).map_err(|e| e.to_string())?;
+                    let mut archive = zip::ZipArchive::new(Cursor::new(bytes)).map_err(|e| format!("Invalid native archive: {e}"))?;
+                    for i in 0..archive.len() {
+                        let mut item = archive.by_index(i).map_err(|e| e.to_string())?;
+                        let name = item.name().to_string();
+                        if name.starts_with("META-INF/") || name.contains("..") { continue; }
+                        if name.ends_with(".dll") || name.ends_with(".so") || name.ends_with(".dylib") {
+                            let filename = Path::new(&name).file_name().ok_or("Invalid native filename.")?;
+                            let mut output = std::fs::File::create(root.join("natives").join(filename)).map_err(|e| e.to_string())?;
+                            std::io::copy(&mut item, &mut output).map_err(|e| e.to_string())?;
+                        }
+                    }
+                }
             }
         }
     }
