@@ -20,8 +20,8 @@ public class HudEditorScreen extends Screen {
     private static final int SNAP_GAP = 8;
 
     private HudModule draggedHud;
-    private double dragOffsetX;
-    private double dragOffsetY;
+    private int dragStartX;
+    private int dragStartY;
 
     private int panelLeft;
     private int panelTop;
@@ -123,8 +123,8 @@ public class HudEditorScreen extends Screen {
                 draggedHud = hud;
                 // Preserve the exact point grabbed so the HUD follows the cursor
                 // without jumping to its top-left corner.
-                dragOffsetX = event.x() - hud.getX();
-                dragOffsetY = event.y() - hud.getY();
+                dragStartX = hud.getX();
+                dragStartY = hud.getY();
                 snapLineX = -1;
                 snapLineY = -1;
                 setDragging(true);
@@ -136,48 +136,25 @@ public class HudEditorScreen extends Screen {
     }
 
     @Override
-    public void mouseMoved(double mouseX, double mouseY) {
-        // Mouse movement is the reliable source of the live cursor position.
-        // Do not depend on the drag callback's button-event coordinates.
-        if (draggedHud != null) {
-            moveDraggedHud(mouseX, mouseY);
-        }
-        super.mouseMoved(mouseX, mouseY);
-    }
-
-    @Override
     public boolean mouseDragged(
             MouseButtonEvent event,
             double deltaX,
             double deltaY
     ) {
-        if (draggedHud != null) {
-            // The MouseButtonEvent keeps the original press coordinates on some
-            // Minecraft versions. Drag deltas are the changing cursor movement,
-            // so accumulate them from the HUD's current position instead.
+        if (draggedHud != null && event.button() == 0) {
+            // In Minecraft 26.2 these are offsets from the original press,
+            // not per-frame movement deltas. Always calculate from the
+            // position captured on mouse down instead of accumulating them.
             int hudWidth = getHudWidth(draggedHud);
             int hudHeight = getHudHeight(draggedHud);
-            int x = draggedHud.getX() + (int) Math.round(deltaX);
-            int y = draggedHud.getY() + (int) Math.round(deltaY);
+            int x = dragStartX + (int) Math.round(deltaX);
+            int y = dragStartY + (int) Math.round(deltaY);
             x = Math.max(0, Math.min(x, Math.max(0, this.width - hudWidth)));
             y = Math.max(0, Math.min(y, Math.max(0, this.height - hudHeight)));
             draggedHud.setPosition(x, y);
             return true;
         }
         return super.mouseDragged(event, deltaX, deltaY);
-    }
-
-    private void moveDraggedHud(double mouseX, double mouseY) {
-        int hudWidth = getHudWidth(draggedHud);
-        int hudHeight = getHudHeight(draggedHud);
-
-        int x = (int) Math.round(mouseX - dragOffsetX);
-        int y = (int) Math.round(mouseY - dragOffsetY);
-
-        x = Math.max(0, Math.min(x, Math.max(0, this.width - hudWidth)));
-        y = Math.max(0, Math.min(y, Math.max(0, this.height - hudHeight)));
-
-        draggedHud.setPosition(x, y);
     }
 
     private static int getHudWidth(HudModule hud) {
