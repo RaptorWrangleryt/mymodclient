@@ -178,36 +178,37 @@ public class HudEditorScreen extends Screen {
             MouseButtonEvent event,
             boolean doubleClick
     ) {
-        // Give real editor controls first chance to handle clicks. Otherwise a HUD
-        // underneath an ON/OFF button can steal the click and make the toggle unusable.
-        if (super.mouseClicked(event, doubleClick)) {
-            return true;
-        }
-
+        // HUD hit-testing comes before editor widgets. This lets a HUD be grabbed
+        // even when it is underneath the translucent editor panel.
         if (event.button() == 0) {
-            for (Module module : MyModClient.modules().getModules()) {
-                if (module instanceof HudModule hud && hud.isEnabled()) {
-                    int width = getHudWidth(hud);
-                    int height = getHudHeight(hud);
+            var modules = MyModClient.modules().getModules();
+            for (int i = modules.size() - 1; i >= 0; i--) {
+                Module module = modules.get(i);
+                if (!(module instanceof HudModule hud) || !hud.isEnabled()) {
+                    continue;
+                }
 
-                    boolean inside =
-                            event.x() >= hud.getX() - 4
-                            && event.x() <= hud.getX() + width + 5
-                            && event.y() >= hud.getY() - 4
-                            && event.y() <= hud.getY() + height;
+                int hudWidth = getHudWidth(hud);
+                int hudHeight = getHudHeight(hud);
+                double left = hud.getX() - 6;
+                double top = hud.getY() - 6;
+                double right = hud.getX() + hudWidth + 6;
+                double bottom = hud.getY() + hudHeight + 6;
 
-                    if (inside) {
-                        draggedHud = hud;
-                        dragOffsetX = event.x() - hud.getX();
-                        dragOffsetY = event.y() - hud.getY();
-                        setDragging(true);
-                        return true;
-                    }
+                if (event.x() >= left && event.x() <= right
+                        && event.y() >= top && event.y() <= bottom) {
+                    draggedHud = hud;
+                    dragOffsetX = event.x() - hud.getX();
+                    dragOffsetY = event.y() - hud.getY();
+                    snapLineX = -1;
+                    snapLineY = -1;
+                    setDragging(true);
+                    return true;
                 }
             }
         }
 
-        return false;
+        return super.mouseClicked(event, doubleClick);
     }
 
     @Override
@@ -330,31 +331,19 @@ public class HudEditorScreen extends Screen {
         Minecraft mc = Minecraft.getInstance();
 
         if (hud instanceof PotionHudModule) {
-            int width = mc.font.width("POTIONS") + 12;
-
+            int width = 154;
             if (mc.player != null) {
                 for (var effect : mc.player.getActiveEffects()) {
-                    String name = effect.getEffect().value()
-                            .getDisplayName().getString();
-
+                    String name = effect.getEffect().value().getDisplayName().getString();
                     String level = toRoman(effect.getAmplifier() + 1);
-
-                    String timer = String.format(
-                            "%d:%02d",
-                            effect.getDuration() / 1200,
-                            (effect.getDuration() / 20) % 60
-                    );
-
-                    int rowWidth = 15
-                            + mc.font.width(name + " " + level)
-                            + 8
-                            + mc.font.width(timer);
-
-                    width = Math.max(width, rowWidth);
+                    String timer = String.format("%d:%02d",
+                            (effect.getDuration() / 20) / 60,
+                            (effect.getDuration() / 20) % 60);
+                    width = Math.max(width, 18 + mc.font.width(name + " " + level)
+                            + mc.font.width(timer) + 24);
                 }
             }
-
-            return width + 9;
+            return width + 10;
         }
 
         if (hud instanceof KeysModule) {
@@ -370,7 +359,7 @@ public class HudEditorScreen extends Screen {
                     ? 0
                     : Minecraft.getInstance().player.getActiveEffects().size();
 
-            return 22 + Math.max(1, effects) * 14;
+            return 32 + Math.max(1, effects) * 25;
         }
 
         if (hud instanceof KeysModule) {
