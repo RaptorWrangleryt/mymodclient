@@ -3,6 +3,7 @@ package com.example.client;
 import com.example.client.module.Module;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -44,6 +45,31 @@ public class ClickGuiScreen extends Screen {
         footerY = panelTop + panelHeight - 54;
         maxRows = Math.max(1, (footerY - contentTop - 10) / rowHeight);
         refreshModules();
+
+        // Invisible Screen widgets provide reliable full-area hitboxes.
+        // The custom renderer remains responsible for the visible appearance.
+        int categoryY = panelTop + 111;
+        for (String category : CATEGORIES) {
+            final String target = category;
+            addRenderableWidget(Button.builder(Component.empty(),
+                    b -> Minecraft.getInstance().gui.setScreen(new ClickGuiScreen(target)))
+                    .bounds(panelLeft + 18, categoryY - 3, sidebarWidth - 12, 25).build());
+            categoryY += 28;
+        }
+
+        for (int i = 0; i < Math.min(maxRows, visibleModules.size()); i++) {
+            final int slot = i;
+            addRenderableWidget(Button.builder(Component.empty(), b -> {
+                int index = slot + scrollOffset;
+                if (index >= 0 && index < visibleModules.size()) visibleModules.get(index).toggle();
+            }).bounds(contentLeft, contentTop + i * rowHeight, contentWidth, 41).build());
+        }
+
+        addRenderableWidget(Button.builder(Component.empty(),
+                b -> Minecraft.getInstance().gui.setScreen(new HudEditorScreen()))
+                .bounds(panelLeft + 18, footerY + 12, 132, 27).build());
+        addRenderableWidget(Button.builder(Component.empty(), b -> onClose())
+                .bounds(panelLeft + panelWidth - 112, footerY + 12, 94, 27).build());
     }
 
     private void refreshModules() {
@@ -183,6 +209,11 @@ public class ClickGuiScreen extends Screen {
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         if (event.button() != 0) return super.mouseClicked(event, doubleClick);
+
+        // Dispatch to full-size invisible widgets first so the entire drawn control
+        // surface, not just its label or toggle pill, responds to a click.
+        if (super.mouseClicked(event, doubleClick)) return true;
+
         double x = event.x(), y = event.y();
 
         int categoryY = panelTop + 111;
