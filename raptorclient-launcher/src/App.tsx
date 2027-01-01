@@ -64,7 +64,7 @@ function App() {
         const result = await invoke<string>("poll_microsoft_sign_in", {
           deviceCode: info.device_code,
         });
-        if (result.startsWith("Microsoft account signed in.")) {
+        if (result.startsWith("Minecraft account connected")) {
           setSignedIn(true);
           setSignInMessage(result);
           setDeviceCodeInfo(null);
