@@ -89,12 +89,12 @@ public class ClickGuiScreen extends Screen {
         g.fill(0, 0, width, height, 0xB800070B);
 
         // Main window and header
-        rounded(g, panelLeft - 2, panelTop - 2, panelWidth + 4, panelHeight + 4, 13, 0xFF243B3A);
+        rounded(g, panelLeft - 2, panelTop - 2, panelWidth + 4, panelHeight + 4, 13, 0xFF263D63);
         rounded(g, panelLeft, panelTop, panelWidth, panelHeight, 11, 0xFF10171B);
         rounded(g, panelLeft + 1, panelTop + 1, panelWidth - 2, 4, 2, ClientTheme.ACCENT);
         rounded(g, panelLeft + 12, panelTop + 13, panelWidth - 24, 52, 10, 0xFF182329);
-        rounded(g, panelLeft + 20, panelTop + 22, 27, 27, 8, 0xFF205B4B);
-        g.text(mc.font, "R", panelLeft + 29, panelTop + 31, 0xFFB8F7E3);
+        rounded(g, panelLeft + 20, panelTop + 22, 27, 27, 8, 0xFF244F91);
+        g.text(mc.font, "R", panelLeft + 29, panelTop + 31, 0xFFD9E9FF);
         rounded(g, panelLeft + 22, panelTop + 23, 4, 32, 2, ClientTheme.ACCENT);
 
         g.text(mc.font, "RAPTOR", panelLeft + 54, panelTop + 22, 0xFFF0FAF7);
@@ -107,8 +107,8 @@ public class ClickGuiScreen extends Screen {
         String status = enabled + " ACTIVE  /  " + MyModClient.modules().getModules().size() + " MODULES";
         int statusWidth = mc.font.width(status);
         int statusX = panelLeft + panelWidth - statusWidth - 34;
-        rounded(g, statusX - 10, panelTop + 28, statusWidth + 20, 22, 8, 0xFF173C35);
-        g.text(mc.font, status, statusX, panelTop + 35, 0xFF69E4C3);
+        rounded(g, statusX - 10, panelTop + 28, statusWidth + 20, 22, 8, 0xFF1C3458);
+        g.text(mc.font, status, statusX, panelTop + 35, 0xFF9CC7FF);
 
         // Sidebar
         rounded(g, panelLeft + 12, panelTop + 76, sidebarWidth, panelHeight - 142, 8, 0xFF151F24);
@@ -119,10 +119,10 @@ public class ClickGuiScreen extends Screen {
             boolean hovered = mouseX >= panelLeft + 18 && mouseX <= panelLeft + sidebarWidth + 5
                     && mouseY >= categoryY - 3 && mouseY <= categoryY + 22;
             if (selected) {
-                rounded(g, panelLeft + 18, categoryY - 3, sidebarWidth - 12, 25, 5, 0xFF1D403A);
+                rounded(g, panelLeft + 18, categoryY - 3, sidebarWidth - 12, 25, 5, 0xFF203B68);
                 rounded(g, panelLeft + 18, categoryY + 2, 3, 15, 1, ClientTheme.ACCENT);
             } else if (hovered) {
-                rounded(g, panelLeft + 18, categoryY - 3, sidebarWidth - 12, 25, 5, 0xFF202C32);
+                rounded(g, panelLeft + 18, categoryY - 3, sidebarWidth - 12, 25, 5, 0xFF202D40);
             }
             g.text(mc.font, category, panelLeft + 29, categoryY + 5,
                     selected ? ClientTheme.ACCENT_LIGHT : 0xFFB5C2C5);
@@ -147,13 +147,13 @@ public class ClickGuiScreen extends Screen {
             int y = contentTop + i * rowHeight;
             boolean hovered = mouseX >= contentLeft && mouseX <= contentLeft + contentWidth
                     && mouseY >= y && mouseY <= y + 41;
-            int background = module.isEnabled() ? 0xFF192D2B : 0xFF182126;
-            if (hovered) background = module.isEnabled() ? 0xFF214039 : 0xFF202D33;
+            int background = module.isEnabled() ? 0xFF1B2B45 : 0xFF182126;
+            if (hovered) background = module.isEnabled() ? 0xFF263D60 : 0xFF202D33;
             rounded(g, contentLeft, y, contentWidth, 41, 9, background);
-            rounded(g, contentLeft + 9, y + 8, 25, 25, 7, module.isEnabled() ? 0xFF205B4B : 0xFF26343A);
+            rounded(g, contentLeft + 9, y + 8, 25, 25, 7, module.isEnabled() ? 0xFF244F91 : 0xFF26343A);
             String moduleGlyph = module.getName().substring(0, 1).toUpperCase();
             g.text(mc.font, moduleGlyph, contentLeft + 18 - mc.font.width(moduleGlyph) / 2, y + 16,
-                    module.isEnabled() ? 0xFFB8F7E3 : 0xFF9BA9AD);
+                    module.isEnabled() ? 0xFFD9E9FF : 0xFF9BA9AD);
             if (module.isEnabled()) {
                 rounded(g, contentLeft, y + 8, 3, 25, 1, ClientTheme.ACCENT);
             }
@@ -166,10 +166,10 @@ public class ClickGuiScreen extends Screen {
             int pillX = contentLeft + contentWidth - pillW - 10;
             int pillY = y + 10;
             rounded(g, pillX, pillY, pillW, 21, 7,
-                    module.isEnabled() ? 0xFF205B4B : 0xFF303B40);
+                    module.isEnabled() ? 0xFF244F91 : 0xFF303B40);
             g.text(mc.font, module.isEnabled() ? "ON" : "OFF",
                     pillX + (pillW - mc.font.width(module.isEnabled() ? "ON" : "OFF")) / 2,
-                    pillY + 6, module.isEnabled() ? 0xFF7CF0CB : 0xFF9BA9AD);
+                    pillY + 6, module.isEnabled() ? 0xFFB5D4FF : 0xFF9BA9AD);
         }
 
         if (visibleModules.isEmpty()) {
@@ -205,11 +205,11 @@ public class ClickGuiScreen extends Screen {
                                    int w, int h, String label, int mouseX, int mouseY, boolean primary) {
         boolean hover = mouseX >= x && mouseX <= x + w && mouseY >= y && mouseY <= y + h;
         int color = primary
-                ? (hover ? 0xFF256A58 : 0xFF1C5144)
+                ? (hover ? 0xFF326FC0 : 0xFF244F91)
                 : (hover ? 0xFF34444A : 0xFF26343A);
         rounded(g, x, y, w, h, 6, color);
         g.text(mc.font, label, x + (w - mc.font.width(label)) / 2,
-                y + (h - 8) / 2, primary ? 0xFFB8F7E3 : 0xFFD4DEDF);
+                y + (h - 8) / 2, primary ? 0xFFD9E9FF : 0xFFD4DEDF);
     }
 
     @Override
@@ -278,11 +278,21 @@ public class ClickGuiScreen extends Screen {
         return s.isEmpty() ? "" : s + "...";
     }
 
-    // Crisp, square-edged panels keep the Minecraft/pixel-art look while
-    // making the layout feel cleaner and less soft/mobile-app-like.
+    // Pixel-rounded corners: smooth silhouette, still crisp at Minecraft GUI scale.
     private static void rounded(GuiGraphicsExtractor g, int x, int y, int w, int h, int r, int color) {
         if (w <= 0 || h <= 0) return;
-        g.fill(x, y, x + w, y + h, color);
+        int radius = Math.max(0, Math.min(r, Math.min(w / 2, h / 2)));
+        for (int row = 0; row < h; row++) {
+            int inset = 0;
+            if (radius > 0 && row < radius) {
+                int dy = radius - row;
+                inset = radius - (int) Math.sqrt(radius * radius - dy * dy);
+            } else if (radius > 0 && row >= h - radius) {
+                int dy = row - (h - radius - 1);
+                inset = radius - (int) Math.sqrt(radius * radius - dy * dy);
+            }
+            if (w - inset * 2 > 0) g.fill(x + inset, y + row, x + w - inset, y + row + 1, color);
+        }
     }
 
     @Override public boolean isPauseScreen() { return false; }
