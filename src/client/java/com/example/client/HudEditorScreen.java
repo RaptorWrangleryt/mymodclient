@@ -8,6 +8,7 @@ import com.example.client.module.impl.ArmorHudModule;
 import com.example.client.module.impl.PotionHudModule;
 import com.example.client.module.impl.ArrayListModule;
 import net.minecraft.client.Minecraft;
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -98,7 +99,7 @@ public class HudEditorScreen extends Screen {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        if (event.button() != 0) {
+        if (event.button() != InputConstants.MOUSE_BUTTON_LEFT) {
             return super.mouseClicked(event, doubleClick);
         }
 
@@ -141,10 +142,9 @@ public class HudEditorScreen extends Screen {
             double deltaX,
             double deltaY
     ) {
-        if (draggedHud != null && event.button() == 0) {
-            // In Minecraft 26.2 these are offsets from the original press,
-            // not per-frame movement deltas. Always calculate from the
-            // position captured on mouse down instead of accumulating them.
+        if (draggedHud != null && event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
+            // The Screen drag callback supplies offsets from the original press.
+            // Calculate from the captured position so movement stays stable.
             int hudWidth = getHudWidth(draggedHud);
             int hudHeight = getHudHeight(draggedHud);
             int x = dragStartX + (int) Math.round(deltaX);
