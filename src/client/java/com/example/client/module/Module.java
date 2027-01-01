@@ -19,6 +19,24 @@ public abstract class Module {
     public String getDescription() { return description; }
     public boolean isEnabled() { return enabled; }
 
+    /** User-facing section used by the RaptorClient module browser. */
+    public String getCategory() {
+        return switch (name) {
+            case "FPS", "Armor HUD", "Totem Counter", "Crystal Counter",
+                 "Coordinates", "Clock", "Speed", "Direction", "Memory",
+                 "Keys", "Array List", "Potion HUD", "Ping", "AppleSkin",
+                 "Biome", "World Time", "Weather", "Held Item Durability",
+                 "Food Level" -> "HUD";
+            case "Fullbright", "No Clouds", "Shulker Preview" -> "Visual";
+            case "Crystal Tracking" -> "Combat Info";
+            case "Low Render Distance", "Low Particles", "Entity Distance",
+                 "Biome Blend" -> "Performance";
+            case "Armor HUD" -> "Inventory";
+            case "GUI Color" -> "Utilities";
+            default -> "World";
+        };
+    }
+
     public void toggle() { setEnabled(!enabled); }
 
     public void setEnabled(boolean enabled) {
