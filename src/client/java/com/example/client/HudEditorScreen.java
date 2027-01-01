@@ -7,7 +7,6 @@ import com.example.client.module.impl.KeysModule;
 import com.example.client.module.impl.PotionHudModule;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
@@ -17,11 +16,8 @@ public class HudEditorScreen extends Screen {
 
     private static final int SNAP_DISTANCE = 6;
     private static final int SNAP_GAP = 8;
-    private static final int GRID_SIZE = 8;
 
     private HudModule draggedHud;
-    private double dragOffsetX;
-    private double dragOffsetY;
 
     private int panelLeft;
     private int panelTop;
@@ -31,7 +27,6 @@ public class HudEditorScreen extends Screen {
     private int snapLineX = -1;
     private int snapLineY = -1;
 
-    private boolean gridEnabled = false;
 
     public HudEditorScreen() {
         super(Component.literal("HUD Editor"));
@@ -39,28 +34,11 @@ public class HudEditorScreen extends Screen {
 
     @Override
     protected void init() {
+        // Keep the instruction panel out of the default HUD positions.
         panelWidth = Math.min(220, Math.max(180, width - 32));
         panelLeft = Math.max(16, width - panelWidth - 16);
         panelTop = 16;
-        panelHeight = 88;
-
-        int buttonX = panelLeft + 12;
-        int buttonWidth = panelWidth - 24;
-        Button grid = Button.builder(gridLabel(), b -> {
-            gridEnabled = !gridEnabled;
-            b.setMessage(gridLabel());
-        }).bounds(buttonX, panelTop + 52, buttonWidth, 16).build();
-        addRenderableWidget(grid);
-
-        Button done = Button.builder(Component.literal("DONE"), b -> onClose())
-                .bounds(buttonX, panelTop + 70, buttonWidth, 16).build();
-        addRenderableWidget(done);
-    }
-
-    private Component gridLabel() {
-        return Component.literal(
-                "GRID: " + (gridEnabled ? "ON" : "OFF")
-        );
+        panelHeight = 56;
     }
 
     // The HUD editor must keep the live world sharp so HUD elements remain easy to see and grab.
@@ -82,25 +60,6 @@ public class HudEditorScreen extends Screen {
                 0x28081424
         );
 
-        // Optional 8x8 alignment grid.
-        if (gridEnabled) {
-            for (int x = 0; x < this.width; x += GRID_SIZE) {
-                graphics.fill(
-                        x, 0,
-                        x + 1, this.height,
-                        0x403A9BFF
-                );
-            }
-
-            for (int y = 0; y < this.height; y += GRID_SIZE) {
-                graphics.fill(
-                        0, y,
-                        this.width, y + 1,
-                        0x403A9BFF
-                );
-            }
-        }
-
         // Translucent editor panel.
         graphics.fill(
                 panelLeft, panelTop,
@@ -112,12 +71,6 @@ public class HudEditorScreen extends Screen {
                 panelLeft, panelTop,
                 panelLeft + panelWidth, panelTop + 4,
                 ClientTheme.ACCENT
-        );
-
-        graphics.fill(
-                panelLeft + 2, panelTop + 5,
-                panelLeft + panelWidth - 2, panelTop + 50,
-                0xA0273A52
         );
 
         // Magnetic snapping guide lines.
@@ -151,25 +104,10 @@ public class HudEditorScreen extends Screen {
 
         graphics.text(
                 Minecraft.getInstance().font,
-                "Drag a HUD item on the game view",
-                panelLeft + 15,
-                panelTop + 31,
-                ClientTheme.TEXT_MUTED
-        );
-
-        graphics.text(
-                Minecraft.getInstance().font,
-                "Drag any enabled HUD element",
+                "Click and drag any HUD element  ·  ESC to close",
                 panelLeft + 15,
                 panelTop + 34,
                 ClientTheme.TEXT_MUTED
-        );
-    }
-
-    private static Component toggleLabel(HudModule hud) {
-        return Component.literal(
-                (hud.isEnabled() ? "[ON] " : "[OFF] ")
-                        + hud.getName()
         );
     }
 
@@ -178,33 +116,35 @@ public class HudEditorScreen extends Screen {
             MouseButtonEvent event,
             boolean doubleClick
     ) {
-        // HUD hit-testing comes before editor widgets. This lets a HUD be grabbed
-        // even when it is underneath the translucent editor panel.
-        if (event.button() == 0) {
-            var modules = MyModClient.modules().getModules();
-            for (int i = modules.size() - 1; i >= 0; i--) {
-                Module module = modules.get(i);
-                if (!(module instanceof HudModule hud) || !hud.isEnabled()) {
-                    continue;
-                }
+        // HUD hit-testing comes before editor widgets. This lets a HUD be grabbed    @Override
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        if (event.button() != 0) {
+            return super.mouseClicked(event, doubleClick);
+        }
 
-                int hudWidth = getHudWidth(hud);
-                int hudHeight = getHudHeight(hud);
-                double left = hud.getX() - 6;
-                double top = hud.getY() - 6;
-                double right = hud.getX() + hudWidth + 6;
-                double bottom = hud.getY() + hudHeight + 6;
+        // No editor buttons or toggle widgets: every left click is tested against
+        // the visible HUDs first, including HUDs underneath the instruction panel.
+        var modules = MyModClient.modules().getModules();
+        for (int i = modules.size() - 1; i >= 0; i--) {
+            Module module = modules.get(i);
+            if (!(module instanceof HudModule hud) || !hud.isEnabled()) {
+                continue;
+            }
 
-                if (event.x() >= left && event.x() <= right
-                        && event.y() >= top && event.y() <= bottom) {
-                    draggedHud = hud;
-                    dragOffsetX = event.x() - hud.getX();
-                    dragOffsetY = event.y() - hud.getY();
-                    snapLineX = -1;
-                    snapLineY = -1;
-                    setDragging(true);
-                    return true;
-                }
+            int hudWidth = getHudWidth(hud);
+            int hudHeight = getHudHeight(hud);
+            double left = hud.getX() - 8;
+            double top = hud.getY() - 8;
+            double right = hud.getX() + hudWidth + 8;
+            double bottom = hud.getY() + hudHeight + 8;
+
+            if (event.x() >= left && event.x() <= right
+                    && event.y() >= top && event.y() <= bottom) {
+                draggedHud = hud;
+                snapLineX = -1;
+                snapLineY = -1;
+                setDragging(true);
+                return true;
             }
         }
 
@@ -218,8 +158,10 @@ public class HudEditorScreen extends Screen {
             double deltaY
     ) {
         if (draggedHud != null) {
-            int x = (int) (event.x() - dragOffsetX);
-            int y = (int) (event.y() - dragOffsetY);
+            // Use the screen's per-event mouse delta rather than re-deriving the
+            // position from the click offset. This avoids scaled-coordinate drift.
+            int x = draggedHud.getX() + (int) Math.round(deltaX);
+            int y = draggedHud.getY() + (int) Math.round(deltaY);
 
             snapLineX = -1;
             snapLineY = -1;
