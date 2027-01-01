@@ -2,6 +2,7 @@
 package com.example.client;
 
 import com.example.client.module.HudModule;
+import com.example.client.module.Module;
 import com.example.client.module.impl.KeysModule;
 import com.example.client.module.impl.PotionHudModule;
 import net.minecraft.client.Minecraft;
