@@ -3,7 +3,6 @@ package com.example.client;
 import com.example.client.module.Module;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -17,23 +16,15 @@ public class ClickGuiScreen extends Screen {
             "Inventory", "World", "Utilities"
     };
 
-    private final String selectedCategory;
+    private String selectedCategory;
     private int panelLeft, panelTop, panelWidth, panelHeight;
-    private int contentLeft, contentTop, contentWidth, rowHeight;
-    private int footerY;
-    private int animation;
-    private boolean closing;
-    private final List<Button> animatedButtons = new ArrayList<>();
-    private final List<Integer> baseY = new ArrayList<>();
-    private final List<Button> moduleButtons = new ArrayList<>();
-    private final List<Integer> moduleRows = new ArrayList<>();
-    private final List<Module> rowModules = new ArrayList<>();
+    private int sidebarWidth, contentLeft, contentTop, contentWidth, footerY;
+    private int rowHeight = 48;
     private int maxRows = 1;
-    private int scrollOffset = 0;
+    private int scrollOffset;
+    private List<Module> visibleModules = new ArrayList<>();
 
-    public ClickGuiScreen() {
-        this("All");
-    }
+    public ClickGuiScreen() { this("All"); }
 
     private ClickGuiScreen(String category) {
         super(Component.literal("RaptorClient"));
@@ -42,214 +33,204 @@ public class ClickGuiScreen extends Screen {
 
     @Override
     protected void init() {
-        animatedButtons.clear();
-        baseY.clear();
-        moduleButtons.clear();
-        moduleRows.clear();
-        rowModules.clear();
-
-        panelWidth = Math.min(1050, Math.max(360, width - 36));
-        panelHeight = Math.min(650, Math.max(300, height - 36));
+        panelWidth = Math.min(1000, Math.max(320, width - 24));
+        panelHeight = Math.min(650, Math.max(280, height - 24));
         panelLeft = (width - panelWidth) / 2;
         panelTop = (height - panelHeight) / 2;
-
-        int header = 68;
-        int footer = 48;
-        int sidebarWidth = Math.max(112, Math.min(158, panelWidth / 5));
-        contentLeft = panelLeft + sidebarWidth + 18;
-        contentTop = panelTop + header + 38;
-        contentWidth = panelLeft + panelWidth - contentLeft - 18;
-        footerY = panelTop + panelHeight - footer;
-        rowHeight = 43;
-
-        // Sidebar category navigation
-        int categoryY = panelTop + 116;
-        for (String category : CATEGORIES) {
-            final String target = category;
-            Button categoryButton = Button.builder(
-                    Component.literal((selectedCategory.equals(category) ? "▌ " : "  ") + category),
-                    b -> Minecraft.getInstance().gui.setScreen(new ClickGuiScreen(target))
-            ).bounds(panelLeft + 12, categoryY, sidebarWidth - 20, 25).build();
-            addRenderableWidget(categoryButton);
-            animatedButtons.add(categoryButton);
-            baseY.add(categoryY);
-            categoryY += 29;
-        }
-
-        // Filter the module browser by the selected category.
-        List<Module> visible = new ArrayList<>();
-        for (Module module : MyModClient.modules().getModules()) {
-            if (selectedCategory.equals("All") || module.getCategory().equals(selectedCategory)) {
-                visible.add(module);
-            }
-        }
-
-        maxRows = Math.max(1, (footerY - contentTop - 8) / rowHeight);
-        scrollOffset = Math.max(0, Math.min(scrollOffset, Math.max(0, visible.size() - maxRows)));
-        for (int i = 0; i < visible.size(); i++) {
-            Module module = visible.get(i);
-            int y = contentTop + (i - scrollOffset) * rowHeight;
-            int toggleWidth = 76;
-            int toggleX = contentLeft + contentWidth - toggleWidth;
-            Button toggle = Button.builder(
-                    Component.literal(module.isEnabled() ? "ON" : "OFF"),
-                    b -> {
-                        if (!closing) {
-                            module.toggle();
-                            b.setMessage(Component.literal(module.isEnabled() ? "ON" : "OFF"));
-                        }
-                    }
-            ).bounds(toggleX, y + 5, toggleWidth, 27).build();
-            addRenderableWidget(toggle);
-            moduleButtons.add(toggle);
-            moduleRows.add(i);
-            rowModules.add(module);
-            animatedButtons.add(toggle);
-            baseY.add(y + 5);
-            toggle.visible = i >= scrollOffset && i < scrollOffset + maxRows;
-        }
-
-        Button hud = Button.builder(Component.literal("HUD EDITOR"),
-                b -> Minecraft.getInstance().gui.setScreen(new HudEditorScreen()))
-                .bounds(panelLeft + 16, footerY + 8, 132, 27).build();
-        addRenderableWidget(hud);
-        animatedButtons.add(hud);
-        baseY.add(footerY + 8);
-
-        Button done = Button.builder(Component.literal("DONE"), b -> closing = true)
-                .bounds(panelLeft + panelWidth - 116, footerY + 8, 100, 27).build();
-        addRenderableWidget(done);
-        animatedButtons.add(done);
-        baseY.add(footerY + 8);
+        sidebarWidth = Math.max(112, Math.min(164, panelWidth / 5));
+        contentLeft = panelLeft + sidebarWidth + 22;
+        contentWidth = panelLeft + panelWidth - contentLeft - 20;
+        contentTop = panelTop + 137;
+        footerY = panelTop + panelHeight - 54;
+        maxRows = Math.max(1, (footerY - contentTop - 10) / rowHeight);
+        refreshModules();
     }
 
-    @Override
-    public void tick() {
-        if (closing) {
-            animation = Math.max(0, animation - 12);
-            if (animation == 0) super.onClose();
-        } else {
-            animation = Math.min(100, animation + 12);
+    private void refreshModules() {
+        visibleModules = new ArrayList<>();
+        for (Module module : MyModClient.modules().getModules()) {
+            if (selectedCategory.equals("All") || module.getCategory().equals(selectedCategory)) {
+                visibleModules.add(module);
+            }
         }
-        int slide = (100 - animation) / 5;
-        for (int i = 0; i < animatedButtons.size(); i++) {
-            animatedButtons.get(i).setY(baseY.get(i) + slide);
-            if (!moduleButtons.contains(animatedButtons.get(i))) animatedButtons.get(i).visible = !closing;
-        }
-        updateModuleButtons(slide);
+        scrollOffset = Math.max(0, Math.min(scrollOffset,
+                Math.max(0, visibleModules.size() - maxRows)));
     }
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
         Minecraft mc = Minecraft.getInstance();
-        int slide = (100 - animation) / 5;
-        g.fill(0, 0, width, height, 0xA800080D);
-        rounded(g, panelLeft - 3, panelTop - 3 + slide, panelWidth + 6, panelHeight + 6, 12, 0x3025DDBB);
-        rounded(g, panelLeft, panelTop + slide, panelWidth, panelHeight, 10, 0xF0101519);
-        rounded(g, panelLeft + 1, panelTop + 1 + slide, panelWidth - 2, 3, 2, ClientTheme.ACCENT);
+        g.fill(0, 0, width, height, 0xB800070B);
 
-        // Header and brand
-        rounded(g, panelLeft + 10, panelTop + 12 + slide, panelWidth - 20, 43, 7, 0xFF171F24);
-        rounded(g, panelLeft + 17, panelTop + 19 + slide, 4, 28, 2, ClientTheme.ACCENT);
-        g.text(mc.font, "RAPTORCLIENT", panelLeft + 30, panelTop + 19 + slide, 0xFFEAFBF7);
-        g.text(mc.font, "UTILITY CLIENT  /  MODULE CONTROL", panelLeft + 30, panelTop + 36 + slide, 0xFF829994);
+        // Main window and header
+        rounded(g, panelLeft - 2, panelTop - 2, panelWidth + 4, panelHeight + 4, 13, 0xFF243B3A);
+        rounded(g, panelLeft, panelTop, panelWidth, panelHeight, 11, 0xFF10171B);
+        rounded(g, panelLeft + 1, panelTop + 1, panelWidth - 2, 4, 2, ClientTheme.ACCENT);
+        rounded(g, panelLeft + 12, panelTop + 13, panelWidth - 24, 52, 8, 0xFF182329);
+        rounded(g, panelLeft + 22, panelTop + 23, 4, 32, 2, ClientTheme.ACCENT);
+
+        g.text(mc.font, "RAPTOR", panelLeft + 36, panelTop + 22, 0xFFF0FAF7);
+        g.text(mc.font, "CLIENT", panelLeft + 36 + mc.font.width("RAPTOR") + 5,
+                panelTop + 22, ClientTheme.ACCENT_LIGHT);
+        g.text(mc.font, "MODULE CONTROL  /  FABRIC", panelLeft + 36, panelTop + 41, 0xFF82949A);
 
         int enabled = 0;
-        for (Module m : MyModClient.modules().getModules()) if (m.isEnabled()) enabled++;
-        String count = enabled + " ON";
-        int cw = mc.font.width(count);
-        rounded(g, panelLeft + panelWidth - cw - 38, panelTop + 22 + slide, cw + 22, 21, 7, 0xFF17483F);
-        g.text(mc.font, count, panelLeft + panelWidth - cw - 27, panelTop + 28 + slide, 0xFF55E5C2);
+        for (Module module : MyModClient.modules().getModules()) if (module.isEnabled()) enabled++;
+        String status = enabled + " ACTIVE  /  " + MyModClient.modules().getModules().size() + " MODULES";
+        int statusWidth = mc.font.width(status);
+        int statusX = panelLeft + panelWidth - statusWidth - 34;
+        rounded(g, statusX - 10, panelTop + 28, statusWidth + 20, 22, 8, 0xFF173C35);
+        g.text(mc.font, status, statusX, panelTop + 35, 0xFF69E4C3);
 
         // Sidebar
-        g.fill(panelLeft + 10, panelTop + 66 + slide, panelLeft + 10 + Math.max(112, Math.min(158, panelWidth / 5)), footerY - 8 + slide, 0xFF121A1F);
-        g.text(mc.font, "BROWSE", panelLeft + 18, panelTop + 88 + slide, 0xFF6E8982);
-        g.fill(panelLeft + 18, panelTop + 104 + slide, panelLeft + 130, panelTop + 105 + slide, 0xFF293B38);
-
-        // Content header
-        g.text(mc.font, selectedCategory.toUpperCase(), contentLeft, panelTop + 80 + slide, ClientTheme.ACCENT_LIGHT);
-        String sub = selectedCategory.equals("All") ? "Every available feature" : "Features in this category";
-        g.text(mc.font, sub, contentLeft, panelTop + 96 + slide, 0xFF829994);
-        g.fill(contentLeft, panelTop + 113 + slide, panelLeft + panelWidth - 16, panelTop + 114 + slide, 0xFF293B38);
-
-        List<Module> visible = new ArrayList<>();
-        for (Module module : MyModClient.modules().getModules()) {
-            if (selectedCategory.equals("All") || module.getCategory().equals(selectedCategory)) visible.add(module);
+        rounded(g, panelLeft + 12, panelTop + 76, sidebarWidth, panelHeight - 142, 8, 0xFF151F24);
+        g.text(mc.font, "LIBRARY", panelLeft + 23, panelTop + 91, 0xFF71858B);
+        int categoryY = panelTop + 111;
+        for (String category : CATEGORIES) {
+            boolean selected = selectedCategory.equals(category);
+            boolean hovered = mouseX >= panelLeft + 18 && mouseX <= panelLeft + sidebarWidth + 5
+                    && mouseY >= categoryY - 3 && mouseY <= categoryY + 22;
+            if (selected) {
+                rounded(g, panelLeft + 18, categoryY - 3, sidebarWidth - 12, 25, 5, 0xFF1D403A);
+                rounded(g, panelLeft + 18, categoryY + 2, 3, 15, 1, ClientTheme.ACCENT);
+            } else if (hovered) {
+                rounded(g, panelLeft + 18, categoryY - 3, sidebarWidth - 12, 25, 5, 0xFF202C32);
+            }
+            g.text(mc.font, category, panelLeft + 29, categoryY + 5,
+                    selected ? ClientTheme.ACCENT_LIGHT : 0xFFB5C2C5);
+            categoryY += 28;
         }
-        int shown = Math.min(maxRows, Math.max(0, visible.size() - scrollOffset));
+
+        // Content title and list
+        g.text(mc.font, selectedCategory.toUpperCase(), contentLeft, panelTop + 87, 0xFFEAF4F1);
+        String subtitle = selectedCategory.equals("All")
+                ? "Browse and configure your client modules"
+                : "Modules in this category";
+        g.text(mc.font, subtitle, contentLeft, panelTop + 104, 0xFF82949A);
+        String count = visibleModules.size() + " ITEMS";
+        g.text(mc.font, count, panelLeft + panelWidth - mc.font.width(count) - 22,
+                panelTop + 104, 0xFF71858B);
+        g.fill(contentLeft, panelTop + 122, panelLeft + panelWidth - 20,
+                panelTop + 123, 0xFF29383D);
+
+        int shown = Math.min(maxRows, Math.max(0, visibleModules.size() - scrollOffset));
         for (int i = 0; i < shown; i++) {
-            Module module = visible.get(i + scrollOffset);
-            int y = contentTop + i * rowHeight + slide;
-            int rowW = contentWidth;
-            int color = module.isEnabled() ? 0xFF18332F : 0xFF171F24;
-            rounded(g, contentLeft, y, rowW, 37, 5, color);
-            if (module.isEnabled()) g.fill(contentLeft, y + 6, contentLeft + 3, y + 31, ClientTheme.ACCENT);
-            String name = module.getName();
-            g.text(mc.font, fit(name, Math.max(30, rowW - 180)), contentLeft + 12, y + 6, 0xFFE4F0ED);
-            g.text(mc.font, fit(module.getDescription(), Math.max(30, rowW - 180)), contentLeft + 12, y + 21, 0xFF829994);
-        }
-        if (visible.size() > 0) {
-            String range = "SHOWING " + (scrollOffset + 1) + "-" + (scrollOffset + shown) + " OF " + visible.size() + "  •  SCROLL TO BROWSE";
-            g.text(mc.font, range, contentLeft, footerY - 17 + slide, 0xFF829994);
+            Module module = visibleModules.get(i + scrollOffset);
+            int y = contentTop + i * rowHeight;
+            boolean hovered = mouseX >= contentLeft && mouseX <= contentLeft + contentWidth
+                    && mouseY >= y && mouseY <= y + 41;
+            int background = module.isEnabled() ? 0xFF192D2B : 0xFF182126;
+            if (hovered) background = module.isEnabled() ? 0xFF214039 : 0xFF202D33;
+            rounded(g, contentLeft, y, contentWidth, 41, 6, background);
+            if (module.isEnabled()) {
+                rounded(g, contentLeft, y + 8, 3, 25, 1, ClientTheme.ACCENT);
+            }
+            g.text(mc.font, fit(module.getName(), Math.max(40, contentWidth - 130)),
+                    contentLeft + 13, y + 7, 0xFFEAF3F0);
+            g.text(mc.font, fit(module.getDescription(), Math.max(40, contentWidth - 130)),
+                    contentLeft + 13, y + 23, 0xFF8B9DA1);
+
+            int pillW = 55;
+            int pillX = contentLeft + contentWidth - pillW - 10;
+            int pillY = y + 10;
+            rounded(g, pillX, pillY, pillW, 21, 7,
+                    module.isEnabled() ? 0xFF205B4B : 0xFF303B40);
+            g.text(mc.font, module.isEnabled() ? "ON" : "OFF",
+                    pillX + (pillW - mc.font.width(module.isEnabled() ? "ON" : "OFF")) / 2,
+                    pillY + 6, module.isEnabled() ? 0xFF7CF0CB : 0xFF9BA9AD);
         }
 
-        g.fill(panelLeft + 12, footerY + slide, panelLeft + panelWidth - 12, footerY + 1 + slide, 0xFF293B38);
-        g.text(mc.font, "RIGHT SHIFT  •  OPEN MENU", panelLeft + 165, footerY + 17 + slide, 0xFF60736E);
+        if (visibleModules.isEmpty()) {
+            g.text(mc.font, "No modules in this category yet.", contentLeft + 4,
+                    contentTop + 12, 0xFF82949A);
+        }
 
-        // Render the actual Screen widgets (category, module toggle, HUD editor, Done).
-        // Without this call their hitboxes exist but their buttons are not drawn.
-        super.extractRenderState(g, mouseX, mouseY, delta);
+        if (visibleModules.size() > maxRows) {
+            String range = (scrollOffset + 1) + "-" + (scrollOffset + shown)
+                    + " OF " + visibleModules.size() + "  ·  SCROLL";
+            g.text(mc.font, range, contentLeft, footerY - 17, 0xFF82949A);
+            int trackX = panelLeft + panelWidth - 22;
+            int trackTop = contentTop;
+            int trackHeight = Math.max(30, footerY - contentTop - 5);
+            g.fill(trackX, trackTop, trackX + 3, trackTop + trackHeight, 0xFF26343A);
+            int thumbHeight = Math.max(18, trackHeight * maxRows / visibleModules.size());
+            int thumbY = trackTop + (trackHeight - thumbHeight) * scrollOffset
+                    / Math.max(1, visibleModules.size() - maxRows);
+            rounded(g, trackX - 1, thumbY, 5, thumbHeight, 2, ClientTheme.ACCENT);
+        }
+
+        // Footer
+        g.fill(panelLeft + 12, footerY, panelLeft + panelWidth - 12, footerY + 1, 0xFF29383D);
+        drawAction(g, mc, panelLeft + 18, footerY + 12, 132, 27, "HUD EDITOR",
+                mouseX, mouseY, true);
+        g.text(mc.font, "RIGHT SHIFT  ·  OPEN MENU", panelLeft + 166,
+                footerY + 22, 0xFF687B80);
+        drawAction(g, mc, panelLeft + panelWidth - 112, footerY + 12, 94, 27,
+                "CLOSE", mouseX, mouseY, false);
     }
 
-    private void updateModuleButtons(int slide) {
-        for (int i = 0; i < moduleButtons.size(); i++) {
-            int row = moduleRows.get(i);
-            Button button = moduleButtons.get(i);
-            boolean inView = row >= scrollOffset && row < scrollOffset + maxRows;
-            button.visible = inView && !closing;
-            button.active = inView && !closing;
-            button.setY(contentTop + (row - scrollOffset) * rowHeight + 5 + slide);
-        }
-    }
-
-    @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
-        boolean overModuleList = mouseX >= contentLeft && mouseX <= panelLeft + panelWidth - 12
-                && mouseY >= contentTop && mouseY <= footerY - 8;
-        if (overModuleList && verticalAmount != 0) {
-            List<Module> visible = new ArrayList<>();
-            for (Module module : MyModClient.modules().getModules()) {
-                if (selectedCategory.equals("All") || module.getCategory().equals(selectedCategory)) visible.add(module);
-            }
-            int next = Math.max(0, Math.min(scrollOffset - (int) Math.signum(verticalAmount),
-                    Math.max(0, visible.size() - maxRows)));
-            if (next != scrollOffset) {
-                scrollOffset = next;
-                updateModuleButtons((100 - animation) / 5);
-            }
-            return true;
-        }
-        return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
+    private static void drawAction(GuiGraphicsExtractor g, Minecraft mc, int x, int y,
+                                   int w, int h, String label, int mouseX, int mouseY, boolean primary) {
+        boolean hover = mouseX >= x && mouseX <= x + w && mouseY >= y && mouseY <= y + h;
+        int color = primary
+                ? (hover ? 0xFF256A58 : 0xFF1C5144)
+                : (hover ? 0xFF34444A : 0xFF26343A);
+        rounded(g, x, y, w, h, 6, color);
+        g.text(mc.font, label, x + (w - mc.font.width(label)) / 2,
+                y + (h - 8) / 2, primary ? 0xFFB8F7E3 : 0xFFD4DEDF);
     }
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        if (event.button() == 0 && !closing) {
-            int slide = (100 - animation) / 5;
-            for (int i = 0; i < moduleRows.size(); i++) {
-                int row = moduleRows.get(i);
-                if (row < scrollOffset || row >= scrollOffset + maxRows) continue;
-                int y = contentTop + (row - scrollOffset) * rowHeight + slide;
-                if (event.x() >= contentLeft && event.x() <= contentLeft + contentWidth
-                        && event.y() >= y && event.y() <= y + 37) {
-                    Module module = rowModules.get(i);
-                    module.toggle();
-                    moduleButtons.get(i).setMessage(Component.literal(module.isEnabled() ? "ON" : "OFF"));
-                    return true;
+        if (event.button() != 0) return super.mouseClicked(event, doubleClick);
+        double x = event.x(), y = event.y();
+
+        int categoryY = panelTop + 111;
+        for (String category : CATEGORIES) {
+            if (x >= panelLeft + 18 && x <= panelLeft + sidebarWidth + 5
+                    && y >= categoryY - 3 && y <= categoryY + 22) {
+                if (!selectedCategory.equals(category)) {
+                    selectedCategory = category;
+                    scrollOffset = 0;
+                    refreshModules();
                 }
+                return true;
+            }
+            categoryY += 28;
+        }
+
+        if (x >= contentLeft && x <= contentLeft + contentWidth
+                && y >= contentTop && y <= footerY - 5) {
+            int row = (int) ((y - contentTop) / rowHeight) + scrollOffset;
+            if (row >= 0 && row < visibleModules.size()) {
+                visibleModules.get(row).toggle();
+                return true;
+            }
+        }
+
+        if (y >= footerY + 8 && y <= footerY + 44) {
+            if (x >= panelLeft + 18 && x <= panelLeft + 150) {
+                Minecraft.getInstance().gui.setScreen(new HudEditorScreen());
+                return true;
+            }
+            if (x >= panelLeft + panelWidth - 112 && x <= panelLeft + panelWidth - 18) {
+                onClose();
+                return true;
             }
         }
         return super.mouseClicked(event, doubleClick);
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY,
+                                 double horizontalAmount, double verticalAmount) {
+        if (mouseX >= contentLeft && mouseX <= panelLeft + panelWidth - 12
+                && mouseY >= contentTop && mouseY <= footerY - 5 && verticalAmount != 0) {
+            scrollOffset = Math.max(0, Math.min(scrollOffset - (int) Math.signum(verticalAmount),
+                    Math.max(0, visibleModules.size() - maxRows)));
+            return true;
+        }
+        return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
     }
 
     private static String fit(String value, int maxWidth) {
