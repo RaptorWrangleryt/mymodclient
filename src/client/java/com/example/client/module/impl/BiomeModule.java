@@ -11,7 +11,9 @@ public class BiomeModule extends HudModule {
     public String getText() {
         if (MC.player == null || MC.level == null) return "Biome: --";
         String name = MC.level.getBiome(MC.player.blockPosition())
-                .value().getName().getString();
+                .unwrapKey()
+                .map(key -> key.location().toString())
+                .orElse("unknown");
         return "Biome: " + name;
     }
 }
