@@ -52,7 +52,9 @@ public class HudEditorScreen extends Screen {
             if (module instanceof HudModule hud) hudModules.add(hud);
         }
 
-        panelLeft = 16;
+        // Keep the controls docked to the right so they don't sit over the
+        // usual left-side HUD positions while the user is trying to drag them.
+        panelLeft = Math.max(16, width - panelWidth - 16);
         panelTop = 16;
         panelWidth = Math.min(270, Math.max(220, width - 32));
         panelHeight = Math.max(180, height - 32);
