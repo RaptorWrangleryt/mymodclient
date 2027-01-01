@@ -40,7 +40,7 @@ public class MyModClient implements ClientModInitializer {
         openMenuKey = KeyMappingHelper.registerKeyMapping(
                 new KeyMapping(
                         "key." + MOD_ID + ".open_menu",
-                        InputConstants.Type.KEYBOARD,
+                        keyboardType(),
                         InputConstants.KEY_RSHIFT,
                         category
                 )
@@ -89,6 +89,19 @@ public class MyModClient implements ClientModInitializer {
 
         // Shulker box inventory preview
         ShulkerPreviewRenderer.register();
+    }
+
+    private static InputConstants.Type keyboardType() {
+        // Minecraft renamed this enum constant between supported versions.
+        try {
+            return (InputConstants.Type) InputConstants.Type.class.getField("KEYBOARD").get(null);
+        } catch (ReflectiveOperationException ignored) {
+            try {
+                return (InputConstants.Type) InputConstants.Type.class.getField("KEYSYM").get(null);
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException("No supported keyboard input type found", e);
+            }
+        }
     }
 
     private static void registerLeftClick() {
