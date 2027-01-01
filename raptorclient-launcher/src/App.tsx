@@ -162,10 +162,10 @@ function App() {
             </h2>
           </div>
 
-          <div class="account">
+          <button class="account" onClick={signInMicrosoft} disabled={signingIn || signedIn}>
             <span class="account-icon">♙</span>
-            <span>{signedIn ? "Account" : "Sign in (coming soon)"}</span>
-          </div>
+            <span>{signedIn ? "Account connected" : signingIn ? "Signing in..." : "Sign in with Microsoft"}</span>
+          </button>
         </header>
 
         {signInMessage && (
