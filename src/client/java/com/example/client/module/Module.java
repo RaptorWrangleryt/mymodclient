@@ -21,6 +21,7 @@ public abstract class Module {
 
     /** User-facing section used by the RaptorClient module browser. */
     public String getCategory() {
+        if (name.startsWith("GUI Color")) return "Utilities";
         return switch (name) {
             case "FPS", "Armor HUD", "Totem Counter", "Crystal Counter",
                  "Coordinates", "Clock", "Speed", "Direction", "Memory",
@@ -31,8 +32,6 @@ public abstract class Module {
             case "Crystal Tracking" -> "Combat Info";
             case "Low Render Distance", "Low Particles", "Entity Distance",
                  "Biome Blend" -> "Performance";
-            case "Armor HUD" -> "Inventory";
-            case "GUI Color" -> "Utilities";
             default -> "World";
         };
     }
