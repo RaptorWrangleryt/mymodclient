@@ -143,12 +143,14 @@ public class HudEditorScreen extends Screen {
             double deltaY
     ) {
         if (draggedHud != null && event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
-            // The Screen drag callback supplies offsets from the original press.
-            // Calculate from the captured position so movement stays stable.
+            // In the 26.3 SDL input path, drag offsets are per-event movement.
+            // Accumulate them from the position saved at mouse-down.
             int hudWidth = getHudWidth(draggedHud);
             int hudHeight = getHudHeight(draggedHud);
-            int x = dragStartX + (int) Math.round(deltaX);
-            int y = dragStartY + (int) Math.round(deltaY);
+            dragStartX += (int) Math.round(deltaX);
+            dragStartY += (int) Math.round(deltaY);
+            int x = dragStartX;
+            int y = dragStartY;
             x = Math.max(0, Math.min(x, Math.max(0, this.width - hudWidth)));
             y = Math.max(0, Math.min(y, Math.max(0, this.height - hudHeight)));
             draggedHud.setPosition(x, y);
