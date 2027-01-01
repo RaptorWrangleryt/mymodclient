@@ -6,6 +6,7 @@ import com.example.client.module.Module;
 import com.example.client.module.impl.KeysModule;
 import com.example.client.module.impl.ArmorHudModule;
 import com.example.client.module.impl.PotionHudModule;
+import com.example.client.module.impl.ArrayListModule;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
@@ -182,6 +183,10 @@ public class HudEditorScreen extends Screen {
     private static int getHudWidth(HudModule hud) {
         Minecraft mc = Minecraft.getInstance();
 
+        if (hud instanceof ArrayListModule) {
+            return ArrayListRenderer.getEditorWidth();
+        }
+
         if (hud instanceof PotionHudModule) {
             int width = 154;
             if (mc.player != null) {
@@ -209,6 +214,10 @@ public class HudEditorScreen extends Screen {
     }
 
     private static int getHudHeight(HudModule hud) {
+        if (hud instanceof ArrayListModule) {
+            return ArrayListRenderer.getEditorHeight();
+        }
+
         if (hud instanceof PotionHudModule) {
             int effects = Minecraft.getInstance().player == null
                     ? 0
