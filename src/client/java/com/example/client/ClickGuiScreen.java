@@ -24,6 +24,10 @@ public class ClickGuiScreen extends Screen {
     private boolean closing;
     private final List<Button> animatedButtons = new ArrayList<>();
     private final List<Integer> baseY = new ArrayList<>();
+    private final List<Button> moduleButtons = new ArrayList<>();
+    private final List<Integer> moduleRows = new ArrayList<>();
+    private int maxRows = 1;
+    private int scrollOffset = 0;
 
     public ClickGuiScreen() {
         this("All");
@@ -38,6 +42,8 @@ public class ClickGuiScreen extends Screen {
     protected void init() {
         animatedButtons.clear();
         baseY.clear();
+        moduleButtons.clear();
+        moduleRows.clear();
 
         panelWidth = Math.min(1050, Math.max(360, width - 36));
         panelHeight = Math.min(650, Math.max(300, height - 36));
@@ -75,11 +81,11 @@ public class ClickGuiScreen extends Screen {
             }
         }
 
-        int maxRows = Math.max(1, (footerY - contentTop - 8) / rowHeight);
-        int shown = Math.min(visible.size(), maxRows);
-        for (int i = 0; i < shown; i++) {
+        maxRows = Math.max(1, (footerY - contentTop - 8) / rowHeight);
+        scrollOffset = Math.max(0, Math.min(scrollOffset, Math.max(0, visible.size() - maxRows)));
+        for (int i = 0; i < visible.size(); i++) {
             Module module = visible.get(i);
-            int y = contentTop + i * rowHeight;
+            int y = contentTop + (i - scrollOffset) * rowHeight;
             int toggleWidth = 76;
             int toggleX = contentLeft + contentWidth - toggleWidth;
             Button toggle = Button.builder(
@@ -92,8 +98,11 @@ public class ClickGuiScreen extends Screen {
                     }
             ).bounds(toggleX, y + 5, toggleWidth, 27).build();
             addRenderableWidget(toggle);
+            moduleButtons.add(toggle);
+            moduleRows.add(i);
             animatedButtons.add(toggle);
             baseY.add(y + 5);
+            toggle.visible = i >= scrollOffset && i < scrollOffset + maxRows;
         }
 
         Button hud = Button.builder(Component.literal("HUD EDITOR"),
@@ -121,8 +130,9 @@ public class ClickGuiScreen extends Screen {
         int slide = (100 - animation) / 5;
         for (int i = 0; i < animatedButtons.size(); i++) {
             animatedButtons.get(i).setY(baseY.get(i) + slide);
-            animatedButtons.get(i).visible = !closing;
+            if (!moduleButtons.contains(animatedButtons.get(i))) animatedButtons.get(i).visible = !closing;
         }
+        updateModuleButtons(slide);
     }
 
     @Override
@@ -162,10 +172,9 @@ public class ClickGuiScreen extends Screen {
         for (Module module : MyModClient.modules().getModules()) {
             if (selectedCategory.equals("All") || module.getCategory().equals(selectedCategory)) visible.add(module);
         }
-        int maxRows = Math.max(1, (footerY - contentTop - 8) / rowHeight);
-        int shown = Math.min(visible.size(), maxRows);
+        int shown = Math.min(maxRows, Math.max(0, visible.size() - scrollOffset));
         for (int i = 0; i < shown; i++) {
-            Module module = visible.get(i);
+            Module module = visible.get(i + scrollOffset);
             int y = contentTop + i * rowHeight + slide;
             int rowW = contentWidth;
             int color = module.isEnabled() ? 0xFF18332F : 0xFF171F24;
@@ -175,13 +184,44 @@ public class ClickGuiScreen extends Screen {
             g.text(mc.font, fit(name, Math.max(30, rowW - 180)), contentLeft + 12, y + 6, 0xFFE4F0ED);
             g.text(mc.font, fit(module.getDescription(), Math.max(30, rowW - 180)), contentLeft + 12, y + 21, 0xFF829994);
         }
-        if (visible.size() > shown) {
-            g.text(mc.font, (visible.size() - shown) + " more modules — increase GUI resolution to view all",
-                    contentLeft, footerY - 17 + slide, 0xFF829994);
+        if (visible.size() > 0) {
+            String range = "SHOWING " + (scrollOffset + 1) + "-" + (scrollOffset + shown) + " OF " + visible.size() + "  •  SCROLL TO BROWSE";
+            g.text(mc.font, range, contentLeft, footerY - 17 + slide, 0xFF829994);
         }
 
         g.fill(panelLeft + 12, footerY + slide, panelLeft + panelWidth - 12, footerY + 1 + slide, 0xFF293B38);
         g.text(mc.font, "RIGHT SHIFT  •  OPEN MENU", panelLeft + 165, footerY + 17 + slide, 0xFF60736E);
+    }
+
+    private void updateModuleButtons(int slide) {
+        for (int i = 0; i < moduleButtons.size(); i++) {
+            int row = moduleRows.get(i);
+            Button button = moduleButtons.get(i);
+            boolean inView = row >= scrollOffset && row < scrollOffset + maxRows;
+            button.visible = inView && !closing;
+            button.active = inView && !closing;
+            button.setY(contentTop + (row - scrollOffset) * rowHeight + 5 + slide);
+        }
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
+        boolean overModuleList = mouseX >= contentLeft && mouseX <= panelLeft + panelWidth - 12
+                && mouseY >= contentTop && mouseY <= footerY - 8;
+        if (overModuleList && verticalAmount != 0) {
+            List<Module> visible = new ArrayList<>();
+            for (Module module : MyModClient.modules().getModules()) {
+                if (selectedCategory.equals("All") || module.getCategory().equals(selectedCategory)) visible.add(module);
+            }
+            int next = Math.max(0, Math.min(scrollOffset - (int) Math.signum(verticalAmount),
+                    Math.max(0, visible.size() - maxRows)));
+            if (next != scrollOffset) {
+                scrollOffset = next;
+                updateModuleButtons((100 - animation) / 5);
+            }
+            return true;
+        }
+        return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
     }
 
     private static String fit(String value, int maxWidth) {
