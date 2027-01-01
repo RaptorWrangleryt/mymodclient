@@ -235,8 +235,12 @@ public class HudEditorScreen extends Screen {
             MouseButtonEvent event,
             boolean doubleClick
     ) {
-        // HUD hit-testing takes priority over the module toggle widgets. This lets
-        // the visible HUD itself be grabbed even when it overlaps the editor panel.
+        // Give real editor controls first chance to handle clicks. Otherwise a HUD
+        // underneath an ON/OFF button can steal the click and make the toggle unusable.
+        if (super.mouseClicked(event, doubleClick)) {
+            return true;
+        }
+
         if (event.button() == 0) {
             for (Module module : MyModClient.modules().getModules()) {
                 if (module instanceof HudModule hud && hud.isEnabled()) {
@@ -262,7 +266,7 @@ public class HudEditorScreen extends Screen {
             }
         }
 
-        return super.mouseClicked(event, doubleClick);
+        return false;
     }
 
     @Override
