@@ -50,7 +50,7 @@ public abstract class Module {
         return switch (name) {
             case "FPS", "Totem Counter", "Crystal Counter",
                  "Coordinates", "Clock", "Speed", "Direction", "Memory",
-                 "Keys", "Array List", "Potion HUD", "Ping", "AppleSkin",
+                 "Keys", "Array List", "Potion HUD", "Effect Timer", "Ping", "AppleSkin",
                  "Biome", "World Time", "Weather", "Held Item Durability",
                  "Food Level" -> "HUD";
             case "Armor HUD", "Durability Alert" -> "Inventory";
