@@ -92,7 +92,9 @@ public class ClickGuiScreen extends Screen {
         rounded(g, panelLeft - 2, panelTop - 2, panelWidth + 4, panelHeight + 4, 13, 0xFF243B3A);
         rounded(g, panelLeft, panelTop, panelWidth, panelHeight, 11, 0xFF10171B);
         rounded(g, panelLeft + 1, panelTop + 1, panelWidth - 2, 4, 2, ClientTheme.ACCENT);
-        rounded(g, panelLeft + 12, panelTop + 13, panelWidth - 24, 52, 10, 0xFF182329);\n        rounded(g, panelLeft + 20, panelTop + 22, 27, 27, 8, 0xFF205B4B);\n        g.text(mc.font, "R", panelLeft + 29, panelTop + 31, 0xFFB8F7E3);
+        rounded(g, panelLeft + 12, panelTop + 13, panelWidth - 24, 52, 10, 0xFF182329);
+        rounded(g, panelLeft + 20, panelTop + 22, 27, 27, 8, 0xFF205B4B);
+        g.text(mc.font, "R", panelLeft + 29, panelTop + 31, 0xFFB8F7E3);
         rounded(g, panelLeft + 22, panelTop + 23, 4, 32, 2, ClientTheme.ACCENT);
 
         g.text(mc.font, "RAPTOR", panelLeft + 54, panelTop + 22, 0xFFF0FAF7);
@@ -147,7 +149,11 @@ public class ClickGuiScreen extends Screen {
                     && mouseY >= y && mouseY <= y + 41;
             int background = module.isEnabled() ? 0xFF192D2B : 0xFF182126;
             if (hovered) background = module.isEnabled() ? 0xFF214039 : 0xFF202D33;
-            rounded(g, contentLeft, y, contentWidth, 41, 9, background);\n            rounded(g, contentLeft + 9, y + 8, 25, 25, 7, module.isEnabled() ? 0xFF205B4B : 0xFF26343A);\n            String moduleGlyph = module.getName().substring(0, 1).toUpperCase();\n            g.text(mc.font, moduleGlyph, contentLeft + 18 - mc.font.width(moduleGlyph) / 2, y + 16,\n                    module.isEnabled() ? 0xFFB8F7E3 : 0xFF9BA9AD);
+            rounded(g, contentLeft, y, contentWidth, 41, 9, background);
+            rounded(g, contentLeft + 9, y + 8, 25, 25, 7, module.isEnabled() ? 0xFF205B4B : 0xFF26343A);
+            String moduleGlyph = module.getName().substring(0, 1).toUpperCase();
+            g.text(mc.font, moduleGlyph, contentLeft + 18 - mc.font.width(moduleGlyph) / 2, y + 16,
+                    module.isEnabled() ? 0xFFB8F7E3 : 0xFF9BA9AD);
             if (module.isEnabled()) {
                 rounded(g, contentLeft, y + 8, 3, 25, 1, ClientTheme.ACCENT);
             }
