@@ -304,7 +304,8 @@ async fn install_and_launch_minecraft(version: String, ram_gb: u32) -> Result<St
     let assets = root.join("assets");
     let libs = root.join("libraries");
     let versions = root.join("versions");
-    for dir in [&assets, &libs, &versions, &root.join("mods")] {
+    let natives = root.join("natives");
+    for dir in [&assets, &libs, &versions, &natives, &root.join("mods")] {
         std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
     }
     let manifest = get_json(&client, VERSION_MANIFEST_URL).await?;
