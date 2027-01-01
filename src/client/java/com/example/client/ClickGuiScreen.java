@@ -92,13 +92,13 @@ public class ClickGuiScreen extends Screen {
         rounded(g, panelLeft - 2, panelTop - 2, panelWidth + 4, panelHeight + 4, 13, 0xFF243B3A);
         rounded(g, panelLeft, panelTop, panelWidth, panelHeight, 11, 0xFF10171B);
         rounded(g, panelLeft + 1, panelTop + 1, panelWidth - 2, 4, 2, ClientTheme.ACCENT);
-        rounded(g, panelLeft + 12, panelTop + 13, panelWidth - 24, 52, 8, 0xFF182329);
+        rounded(g, panelLeft + 12, panelTop + 13, panelWidth - 24, 52, 10, 0xFF182329);\n        rounded(g, panelLeft + 20, panelTop + 22, 27, 27, 8, 0xFF205B4B);\n        g.text(mc.font, "R", panelLeft + 29, panelTop + 31, 0xFFB8F7E3);
         rounded(g, panelLeft + 22, panelTop + 23, 4, 32, 2, ClientTheme.ACCENT);
 
-        g.text(mc.font, "RAPTOR", panelLeft + 36, panelTop + 22, 0xFFF0FAF7);
-        g.text(mc.font, "CLIENT", panelLeft + 36 + mc.font.width("RAPTOR") + 5,
+        g.text(mc.font, "RAPTOR", panelLeft + 54, panelTop + 22, 0xFFF0FAF7);
+        g.text(mc.font, "CLIENT", panelLeft + 54 + mc.font.width("RAPTOR") + 5,
                 panelTop + 22, ClientTheme.ACCENT_LIGHT);
-        g.text(mc.font, "MODULE CONTROL  /  FABRIC", panelLeft + 36, panelTop + 41, 0xFF82949A);
+        g.text(mc.font, "MODULE CONTROL  /  FABRIC", panelLeft + 54, panelTop + 41, 0xFF82949A);
 
         int enabled = 0;
         for (Module module : MyModClient.modules().getModules()) if (module.isEnabled()) enabled++;
@@ -147,14 +147,14 @@ public class ClickGuiScreen extends Screen {
                     && mouseY >= y && mouseY <= y + 41;
             int background = module.isEnabled() ? 0xFF192D2B : 0xFF182126;
             if (hovered) background = module.isEnabled() ? 0xFF214039 : 0xFF202D33;
-            rounded(g, contentLeft, y, contentWidth, 41, 6, background);
+            rounded(g, contentLeft, y, contentWidth, 41, 9, background);\n            rounded(g, contentLeft + 9, y + 8, 25, 25, 7, module.isEnabled() ? 0xFF205B4B : 0xFF26343A);\n            String moduleGlyph = module.getName().substring(0, 1).toUpperCase();\n            g.text(mc.font, moduleGlyph, contentLeft + 18 - mc.font.width(moduleGlyph) / 2, y + 16,\n                    module.isEnabled() ? 0xFFB8F7E3 : 0xFF9BA9AD);
             if (module.isEnabled()) {
                 rounded(g, contentLeft, y + 8, 3, 25, 1, ClientTheme.ACCENT);
             }
             g.text(mc.font, fit(module.getName(), Math.max(40, contentWidth - 130)),
-                    contentLeft + 13, y + 7, 0xFFEAF3F0);
+                    contentLeft + 43, y + 7, 0xFFEAF3F0);
             g.text(mc.font, fit(module.getDescription(), Math.max(40, contentWidth - 130)),
-                    contentLeft + 13, y + 23, 0xFF8B9DA1);
+                    contentLeft + 43, y + 23, 0xFF8B9DA1);
 
             int pillW = 55;
             int pillX = contentLeft + contentWidth - pillW - 10;
