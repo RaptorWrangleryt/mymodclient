@@ -1,10 +1,35 @@
 package com.example.client.module;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
 
 /** Base class for every feature in the client. */
 public abstract class Module {
     protected static final Minecraft MC = Minecraft.getInstance();
+
+    /**
+     * Displays a client-side action-bar alert across the supported Minecraft versions.
+     * Minecraft 26.3 renamed displayClientMessage(Component, boolean) to
+     * sendOverlayMessage(Component), so resolve the available method at runtime.
+     */
+    protected static void showOverlayMessage(Component message) {
+        if (MC.player == null) return;
+        try {
+            MC.player.getClass()
+                .getMethod("sendOverlayMessage", Component.class)
+                .invoke(MC.player, message);
+        } catch (NoSuchMethodException olderVersion) {
+            try {
+                MC.player.getClass()
+                    .getMethod("displayClientMessage", Component.class, boolean.class)
+                    .invoke(MC.player, message, true);
+            } catch (ReflectiveOperationException ignored) {
+                // Keep an optional alert from crashing the client if mappings change again.
+            }
+        } catch (ReflectiveOperationException ignored) {
+            // Keep an optional alert from crashing the client if mappings change again.
+        }
+    }
 
     private final String name;
     private final String description;
