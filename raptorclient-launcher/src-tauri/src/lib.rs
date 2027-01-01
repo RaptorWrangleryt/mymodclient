@@ -1,3 +1,4 @@
+use std::path::PathBuf;
 use std::process::Command;
 
 const VERSION_MANIFEST_URL: &str =
@@ -20,6 +21,62 @@ fn detect_java() -> Result<String, String> {
     let first_line = version.lines().next().unwrap_or("Java detected");
 
     Ok(first_line.to_string())
+}
+
+fn find_mod_project_root() -> Result<PathBuf, String> {
+    let mut candidates = Vec::new();
+
+    if let Ok(current_dir) = std::env::current_dir() {
+        candidates.extend(current_dir.ancestors().map(PathBuf::from));
+    }
+
+    if let Ok(executable) = std::env::current_exe() {
+        if let Some(parent) = executable.parent() {
+            candidates.extend(parent.ancestors().map(PathBuf::from));
+        }
+    }
+
+    for candidate in candidates {
+        let wrapper = if cfg!(windows) {
+            candidate.join("gradlew.bat")
+        } else {
+            candidate.join("gradlew")
+        };
+
+        if wrapper.is_file() && candidate.join("build.gradle").is_file() {
+            return Ok(candidate);
+        }
+    }
+
+    Err(
+        "RaptorClient's development project was not found. Offline Dev Client is for running the source project from its folder; it is not a standalone Minecraft launcher."
+            .to_string(),
+    )
+}
+
+#[tauri::command]
+fn launch_offline_dev_client() -> Result<String, String> {
+    let project_root = find_mod_project_root()?;
+
+    let mut command = if cfg!(windows) {
+        let mut cmd = Command::new("cmd");
+        cmd.args(["/C", "gradlew.bat", "runClient"]);
+        cmd
+    } else {
+        let mut cmd = Command::new("./gradlew");
+        cmd.arg("runClient");
+        cmd
+    };
+
+    command
+        .current_dir(&project_root)
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .spawn()
+        .map_err(|error| format!("Could not start the Fabric development client: {error}"))?;
+
+    Ok("Starting the local Fabric development client. The first launch may download Minecraft and Fabric files.".to_string())
 }
 
 #[tauri::command]
@@ -121,6 +178,7 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .invoke_handler(tauri::generate_handler![
             detect_java,
+            launch_offline_dev_client,
             search_mods,
             get_minecraft_version_metadata
         ])
