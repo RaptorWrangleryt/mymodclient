@@ -24,6 +24,11 @@ import com.example.client.module.impl.GuiColorModule;
 import com.example.client.module.impl.CrystalTrackingModule;
 import com.example.client.module.impl.FullbrightModule;
 import com.example.client.module.impl.ShulkerPreviewModule;
+import com.example.client.module.impl.BiomeModule;
+import com.example.client.module.impl.WorldTimeModule;
+import com.example.client.module.impl.WeatherModule;
+import com.example.client.module.impl.HeldItemDurabilityModule;
+import com.example.client.module.impl.FoodLevelModule;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -63,6 +68,13 @@ public class ModuleManager {
         register(new CrystalTrackingModule());
         register(new FullbrightModule());
         register(new ShulkerPreviewModule());
+
+        // Extra quality-of-life HUD modules
+        register(new BiomeModule());
+        register(new WorldTimeModule());
+        register(new WeatherModule());
+        register(new HeldItemDurabilityModule());
+        register(new FoodLevelModule());
     }
 
     private void register(Module m) {
