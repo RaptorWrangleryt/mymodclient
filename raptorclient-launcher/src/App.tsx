@@ -87,10 +87,16 @@ function App() {
     setJavaStatus("Checking Java...");
 
     try {
+      if (!signedIn) {
+        throw new Error("Sign in with your Minecraft: Java Edition account before playing.");
+      }
       const java = await invoke<string>("detect_java");
-      setJavaStatus(java);
+      setJavaStatus("Java detected: " + java + ". Preparing Minecraft...");
 
-      const result = await invoke<string>("launch_offline_dev_client");
+      const result = await invoke<string>("install_and_launch_minecraft", {
+        version,
+        ramGb: Number(ram),
+      });
       setJavaStatus(result);
     } catch (error) {
       setJavaStatus(String(error));
@@ -191,11 +197,11 @@ function App() {
 
                 <button class="play-button" onClick={play} disabled={launchingOffline}>
                   <span>▶</span>
-                  {launchingOffline ? "STARTING DEV CLIENT..." : "LAUNCH OFFLINE DEV CLIENT"}
+                  {launchingOffline ? "INSTALLING / STARTING..." : "PLAY MINECRAFT"}
                 </button>
 
                 <small class="play-note">{javaStatus}</small>
-                <small class="play-note">Local Fabric development mode. This runs the RaptorClient source project, not a standalone licensed game install.</small>
+                <small class="play-note">Installs Minecraft and Fabric into your RaptorClient game folder on first launch.</small>
               </div>
               <div class="hero-mark">R</div>
               <div class="hero-version">RC / 001</div>
