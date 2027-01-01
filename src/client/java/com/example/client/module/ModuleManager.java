@@ -29,6 +29,9 @@ import com.example.client.module.impl.WorldTimeModule;
 import com.example.client.module.impl.WeatherModule;
 import com.example.client.module.impl.HeldItemDurabilityModule;
 import com.example.client.module.impl.FoodLevelModule;
+import com.example.client.module.impl.LowHealthAlertModule;
+import com.example.client.module.impl.LowFoodAlertModule;
+import com.example.client.module.impl.DurabilityAlertModule;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -75,6 +78,9 @@ public class ModuleManager {
         register(new WeatherModule());
         register(new HeldItemDurabilityModule());
         register(new FoodLevelModule());
+        register(new LowHealthAlertModule());
+        register(new LowFoodAlertModule());
+        register(new DurabilityAlertModule());
     }
 
     private void register(Module m) {
