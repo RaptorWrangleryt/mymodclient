@@ -191,6 +191,10 @@ public class ClickGuiScreen extends Screen {
 
         g.fill(panelLeft + 12, footerY + slide, panelLeft + panelWidth - 12, footerY + 1 + slide, 0xFF293B38);
         g.text(mc.font, "RIGHT SHIFT  •  OPEN MENU", panelLeft + 165, footerY + 17 + slide, 0xFF60736E);
+
+        // Render the actual Screen widgets (category, module toggle, HUD editor, Done).
+        // Without this call their hitboxes exist but their buttons are not drawn.
+        super.extractRenderState(g, mouseX, mouseY, delta);
     }
 
     private void updateModuleButtons(int slide) {
