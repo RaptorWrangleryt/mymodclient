@@ -223,6 +223,7 @@ function App() {
                   value={version}
                   onChange={(e) => setVersion(e.currentTarget.value)}
                 >
+                  <option value="26.3">Minecraft 26.3</option>
                   <option value="26.2">Minecraft 26.2</option>
                   <option value="1.21.11">Minecraft 1.21.11</option>
                   <option value="1.21.10">Minecraft 1.21.10</option>
