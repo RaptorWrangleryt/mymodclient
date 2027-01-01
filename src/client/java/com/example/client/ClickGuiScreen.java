@@ -4,6 +4,7 @@ import com.example.client.module.Module;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
@@ -26,6 +27,7 @@ public class ClickGuiScreen extends Screen {
     private final List<Integer> baseY = new ArrayList<>();
     private final List<Button> moduleButtons = new ArrayList<>();
     private final List<Integer> moduleRows = new ArrayList<>();
+    private final List<Module> rowModules = new ArrayList<>();
     private int maxRows = 1;
     private int scrollOffset = 0;
 
@@ -44,6 +46,7 @@ public class ClickGuiScreen extends Screen {
         baseY.clear();
         moduleButtons.clear();
         moduleRows.clear();
+        rowModules.clear();
 
         panelWidth = Math.min(1050, Math.max(360, width - 36));
         panelHeight = Math.min(650, Math.max(300, height - 36));
@@ -100,6 +103,7 @@ public class ClickGuiScreen extends Screen {
             addRenderableWidget(toggle);
             moduleButtons.add(toggle);
             moduleRows.add(i);
+            rowModules.add(module);
             animatedButtons.add(toggle);
             baseY.add(y + 5);
             toggle.visible = i >= scrollOffset && i < scrollOffset + maxRows;
@@ -226,6 +230,26 @@ public class ClickGuiScreen extends Screen {
             return true;
         }
         return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
+    }
+
+    @Override
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        if (event.button() == 0 && !closing) {
+            int slide = (100 - animation) / 5;
+            for (int i = 0; i < moduleRows.size(); i++) {
+                int row = moduleRows.get(i);
+                if (row < scrollOffset || row >= scrollOffset + maxRows) continue;
+                int y = contentTop + (row - scrollOffset) * rowHeight + slide;
+                if (event.x() >= contentLeft && event.x() <= contentLeft + contentWidth
+                        && event.y() >= y && event.y() <= y + 37) {
+                    Module module = rowModules.get(i);
+                    module.toggle();
+                    moduleButtons.get(i).setMessage(Component.literal(module.isEnabled() ? "ON" : "OFF"));
+                    return true;
+                }
+            }
+        }
+        return super.mouseClicked(event, doubleClick);
     }
 
     private static String fit(String value, int maxWidth) {
