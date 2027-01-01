@@ -18,7 +18,7 @@ public class LowHealthAlertModule extends Module {
             return;
         }
         if (MC.player.getHealth() <= 6.0F && !warned) {
-            MC.player.displayClientMessage(Component.literal("§c[Raptor] Low health!"), true);
+            MC.gui.setOverlayMessage(Component.literal("§c[Raptor] Low health!"), true);
             warned = true;
         } else if (MC.player.getHealth() > 8.0F) {
             warned = false;
