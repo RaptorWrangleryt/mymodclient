@@ -25,7 +25,6 @@ function App() {
   const [signedIn] = useState(false);
   const [page, setPage] = useState("home");
   const [javaStatus, setJavaStatus] = useState("Not checked");
-  const [checkingJava, setCheckingJava] = useState(false);
   const [launchingOffline, setLaunchingOffline] = useState(false);
 
   const [modQuery, setModQuery] = useState("");
@@ -33,20 +32,6 @@ function App() {
   const [searchingMods, setSearchingMods] = useState(false);
   const [modError, setModError] = useState("");
   const [hasSearched, setHasSearched] = useState(false);
-
-  async function checkJava() {
-    setCheckingJava(true);
-    setJavaStatus("Checking Java...");
-
-    try {
-      const result = await invoke<string>("detect_java");
-      setJavaStatus(result);
-    } catch (error) {
-      setJavaStatus(String(error));
-    } finally {
-      setCheckingJava(false);
-    }
-  }
 
   async function play() {
     setLaunchingOffline(true);
