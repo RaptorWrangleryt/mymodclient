@@ -1,14 +1,14 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::{Mutex, OnceLock};
 
 const MICROSOFT_CLIENT_ID: &str = "4ff196bb-781f-4c80-a581-6a6c4445fc05";
 const MICROSOFT_DEVICE_CODE_URL: &str = "https://login.microsoftonline.com/consumers/oauth2/v2.0/devicecode";
 const MICROSOFT_TOKEN_URL: &str = "https://login.microsoftonline.com/consumers/oauth2/v2.0/token";
-static MICROSOFT_ACCESS_TOKEN: OnceLock<Mutex<Option<String>>> = OnceLock::new();
+static MINECRAFT_ACCOUNT: OnceLock<Mutex<Option<(String, String, String)>>> = OnceLock::new();
 
-fn microsoft_token_store() -> &'static Mutex<Option<String>> {
-    MICROSOFT_ACCESS_TOKEN.get_or_init(|| Mutex::new(None))
+fn minecraft_account_store() -> &'static Mutex<Option<(String, String, String)>> {
+    MINECRAFT_ACCOUNT.get_or_init(|| Mutex::new(None))
 }
 
 #[derive(serde::Serialize)]
@@ -69,7 +69,7 @@ async fn exchange_json(
     Ok(body)
 }
 
-async fn authenticate_minecraft(microsoft_access_token: &str) -> Result<(String, String), String> {
+async fn authenticate_minecraft(microsoft_access_token: &str) -> Result<(String, String, String), String> {
     let client = reqwest::Client::new();
     let xbl = exchange_json(
         &client,
@@ -138,7 +138,8 @@ async fn authenticate_minecraft(microsoft_access_token: &str) -> Result<(String,
     let name = profile_body["name"].as_str().ok_or(
         "No Java Edition profile was found for this account."
     )?.to_string();
-    Ok((minecraft_token, name))
+    let uuid = profile_body["id"].as_str().ok_or("Minecraft profile UUID was missing.")?.to_string();
+    Ok((minecraft_token, name, uuid))
 }
 
 #[tauri::command]
@@ -159,8 +160,8 @@ async fn poll_microsoft_sign_in(device_code: String) -> Result<String, String> {
     if status.is_success() {
         let microsoft_token = body["access_token"].as_str()
             .ok_or("Microsoft did not return an access token.")?.to_string();
-        let (minecraft_token, profile_name) = authenticate_minecraft(&microsoft_token).await?;
-        *microsoft_token_store().lock().map_err(|_| "Sign-in storage is unavailable.".to_string())? = Some(minecraft_token);
+        let (minecraft_token, profile_name, profile_uuid) = authenticate_minecraft(&microsoft_token).await?;
+        *minecraft_account_store().lock().map_err(|_| "Sign-in storage is unavailable.".to_string())? = Some((minecraft_token, profile_name.clone(), profile_uuid));
         return Ok(format!("Minecraft account connected as {profile_name}. Ownership verified."));
     }
     match body["error"].as_str().unwrap_or("") {
@@ -175,7 +176,7 @@ async fn poll_microsoft_sign_in(device_code: String) -> Result<String, String> {
 
 #[tauri::command]
 fn microsoft_sign_in_status() -> Result<bool, String> {
-    Ok(microsoft_token_store().lock().map_err(|_| "Sign-in storage is unavailable.".to_string())?.is_some())
+    Ok(minecraft_account_store().lock().map_err(|_| "Sign-in storage is unavailable.".to_string())?.is_some())
 }
 
 
@@ -255,6 +256,148 @@ fn launch_offline_dev_client() -> Result<String, String> {
         .map_err(|error| format!("Could not start the Fabric development client: {error}"))?;
 
     Ok("Starting the local Fabric development client. The first launch may download Minecraft and Fabric files.".to_string())
+}
+
+
+fn game_directory() -> Result<PathBuf, String> {
+    let base = if cfg!(windows) { std::env::var_os("APPDATA").map(PathBuf::from) }
+        else { std::env::var_os("HOME").map(|v| PathBuf::from(v).join(".local").join("share")) }
+        .ok_or("Could not locate application data folder.")?;
+    Ok(base.join("RaptorClient").join("game"))
+}
+
+async fn get_json(client: &reqwest::Client, url: &str) -> Result<serde_json::Value, String> {
+    client.get(url).send().await.map_err(|e| format!("Request failed: {e}"))?
+        .error_for_status().map_err(|e| format!("Download failed: {e}"))?
+        .json().await.map_err(|e| format!("Invalid JSON: {e}"))
+}
+
+async fn save_download(client: &reqwest::Client, url: &str, path: &Path) -> Result<(), String> {
+    if path.is_file() { return Ok(()); }
+    if let Some(parent) = path.parent() { std::fs::create_dir_all(parent).map_err(|e| e.to_string())?; }
+    let bytes = client.get(url).send().await.map_err(|e| e.to_string())?
+        .error_for_status().map_err(|e| e.to_string())?.bytes().await.map_err(|e| e.to_string())?;
+    std::fs::write(path, &bytes).map_err(|e| format!("Could not save game file: {e}"))
+}
+
+fn is_library_allowed(lib: &serde_json::Value) -> bool {
+    let Some(rules) = lib["rules"].as_array() else { return true; };
+    let platform = if cfg!(windows) { "windows" } else if cfg!(target_os="macos") { "osx" } else { "linux" };
+    let mut allowed = false;
+    for rule in rules {
+        if rule["os"]["name"].as_str().map(|v| v == platform).unwrap_or(true) {
+            allowed = rule["action"].as_str() == Some("allow");
+        }
+    }
+    allowed
+}
+
+#[tauri::command]
+async fn install_and_launch_minecraft(version: String, ram_gb: u32) -> Result<String, String> {
+    if !(2..=32).contains(&ram_gb) { return Err("RAM must be between 2 and 32 GB.".into()); }
+    let (token, player, uuid) = minecraft_account_store().lock()
+        .map_err(|_| "Account storage unavailable.".to_string())?.clone()
+        .ok_or("Sign in with a Minecraft: Java Edition account before playing.")?;
+    let client = reqwest::Client::new();
+    let root = game_directory()?;
+    let assets = root.join("assets");
+    let libs = root.join("libraries");
+    let versions = root.join("versions");
+    for dir in [&assets, &libs, &versions, &root.join("mods")] {
+        std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+    }
+    let manifest = get_json(&client, VERSION_MANIFEST_URL).await?;
+    let entry = manifest["versions"].as_array().and_then(|v| v.iter().find(|x| x["id"].as_str()==Some(version.as_str())))
+        .ok_or_else(|| format!("Minecraft version {version} was not found."))?;
+    let vanilla = get_json(&client, entry["url"].as_str().ok_or("Minecraft metadata URL missing.")?).await?;
+    let loader = "0.20.1";
+    let fabric_url = format!("https://meta.fabricmc.net/v2/versions/loader/{}/{}/profile/json", version, loader);
+    let fabric = get_json(&client, &fabric_url).await.map_err(|e| format!("Fabric loader not available for this Minecraft version: {e}"))?;
+
+    let client_jar = versions.join(&version).join(format!("{}.jar", version));
+    save_download(&client, vanilla["downloads"]["client"]["url"].as_str().ok_or("Client JAR URL missing.")?, &client_jar).await?;
+    let asset_id = vanilla["assetIndex"]["id"].as_str().ok_or("Asset index missing.")?;
+    let index_path = assets.join("indexes").join(format!("{}.json", asset_id));
+    save_download(&client, vanilla["assetIndex"]["url"].as_str().ok_or("Asset index URL missing.")?, &index_path).await?;
+    let index: serde_json::Value = serde_json::from_slice(&std::fs::read(index_path).map_err(|e| e.to_string())?)
+        .map_err(|e| format!("Invalid asset index: {e}"))?;
+    if let Some(objects) = index["objects"].as_object() {
+        for object in objects.values() {
+            if let Some(hash) = object["hash"].as_str() {
+                if hash.len() >= 2 {
+                    let rel = format!("{}/{}", &hash[..2], hash);
+                    save_download(&client, &format!("https://resources.download.minecraft.net/{}", rel), &assets.join("objects").join(rel)).await?;
+                }
+            }
+        }
+    }
+
+    let mut libraries = Vec::new();
+    if let Some(items) = vanilla["libraries"].as_array() { libraries.extend(items.iter().cloned()); }
+    if let Some(items) = fabric["libraries"].as_array() { libraries.extend(items.iter().cloned()); }
+    let mut classpath = Vec::new();
+    for lib in libraries.iter().filter(|v| is_library_allowed(v)) {
+        if let Some(artifact) = lib["downloads"]["artifact"].as_object() {
+            if let (Some(rel), Some(url)) = (artifact["path"].as_str(), artifact["url"].as_str()) {
+                let path = libs.join(rel);
+                save_download(&client, url, &path).await?;
+                classpath.push(path.to_string_lossy().to_string());
+            }
+        } else if let Some(name) = lib["name"].as_str() {
+            let p: Vec<&str> = name.split(':').collect();
+            if p.len() >= 3 {
+                let rel = format!("{}/{}/{}/{}-{}.jar", p[0].replace('.', "/"), p[1], p[2], p[1], p[2]);
+                let path = libs.join(&rel);
+                save_download(&client, &format!("https://libraries.minecraft.net/{}", rel), &path).await?;
+                classpath.push(path.to_string_lossy().to_string());
+            }
+        }
+    }
+    classpath.push(client_jar.to_string_lossy().to_string());
+
+    let mut game_args = Vec::new();
+    for group in [&vanilla["arguments"]["game"], &fabric["arguments"]["game"]] {
+        if let Some(items) = group.as_array() {
+            for item in items {
+                if let Some(value) = item.as_str() { game_args.push(value.to_string()); }
+                else if let Some(values) = item["value"].as_array() {
+                    for value in values { if let Some(arg) = value.as_str() { game_args.push(arg.to_string()); } }
+                } else if let Some(value) = item["value"].as_str() { game_args.push(value.to_string()); }
+            }
+        }
+    }
+    let game_path = root.to_string_lossy().to_string();
+    let asset_path = assets.to_string_lossy().to_string();
+    let resolve = |mut a: String| {
+        a = a.replace("$" , "$"); // keep literal token prefix stable
+        let pairs = [
+            (concat!("$", "{auth_player_name}"), player.as_str()),
+            (concat!("$", "{version_name}"), version.as_str()),
+            (concat!("$", "{game_directory}"), game_path.as_str()),
+            (concat!("$", "{assets_root}"), asset_path.as_str()),
+            (concat!("$", "{assets_index_name}"), asset_id),
+            (concat!("$", "{auth_uuid}"), uuid.as_str()),
+            (concat!("$", "{auth_access_token}"), token.as_str()),
+            (concat!("$", "{user_type}"), "msa"),
+            (concat!("$", "{version_type}"), "release"),
+            (concat!("$", "{user_properties}"), "{}"),
+            (concat!("$", "{clientid}"), ""),
+            (concat!("$", "{auth_xuid}"), "")
+        ];
+        for (key, val) in pairs { a = a.replace(key, val); }
+        a
+    };
+    let main_class = fabric["mainClass"].as_str().or(vanilla["mainClass"].as_str()).ok_or("Minecraft main class missing.")?;
+    let natives = root.join("natives");
+    std::fs::create_dir_all(&natives).map_err(|e| e.to_string())?;
+    let java = std::env::var("JAVA").unwrap_or_else(|_| "java".into());
+    let mut cmd = Command::new(java);
+    cmd.arg(format!("-Xmx{}G", ram_gb)).arg("-Xms1G")
+        .arg(format!("-Djava.library.path={}", natives.to_string_lossy()))
+        .arg("-cp").arg(classpath.join(if cfg!(windows) { ";" } else { ":" }))
+        .arg(main_class).args(game_args.into_iter().map(resolve)).current_dir(&root);
+    cmd.spawn().map_err(|e| format!("Could not launch Minecraft. Check Java is installed: {e}"))?;
+    Ok(format!("Minecraft {} with Fabric is starting. Game folder: {}", version, root.display()))
 }
 
 #[tauri::command]
@@ -360,6 +503,7 @@ pub fn run() {
             poll_microsoft_sign_in,
             microsoft_sign_in_status,
             launch_offline_dev_client,
+            install_and_launch_minecraft,
             search_mods,
             get_minecraft_version_metadata
         ])
